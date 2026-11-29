@@ -36,7 +36,6 @@ struct DownloadConfig {
     std::string inPath = "";
     std::string mergeOutDir = "";
     bool isCoverExists = false;
-    bool isMergeTile = false;
     std::string mergeFormat = "png";
     int errorHandlerType = 1;
     int maxRetryPerTile = 3;

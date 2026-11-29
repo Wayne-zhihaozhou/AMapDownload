@@ -55,7 +55,6 @@ mapdl.exe download \
 | `--proxy host:port` | HTTP 代理 | 直连 |
 | `--threads <N>` | 并发线程数 | 自动（CPU核数×4，限制在 16~96） |
 | `--cover` | 覆盖已存在的瓦片 | 否 |
-| `--merge` | 下载后按级别合并为整图 | 否 |
 | `--errortype <0\|1\|2>` | 错误处理：0=跳过,1=重试至成功,2=固定次数重试 | `1` |
 | `--retrytimes <N>` | `errortype=2` 时的重试次数 | `5` |
 | `-h`, `--help` | 显示帮助 | — |

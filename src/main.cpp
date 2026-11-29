@@ -41,7 +41,6 @@ static void printUsage(){
     "  --proxy host:port        HTTP代理(默认直连，需要时填写 host:port)\n"
     "  --threads <N>            并发线程数(默认CPU核数)\n"
     "  --cover                  覆盖已存在的瓦片\n"
-    "  --merge                  下载后按级别合并为整图\n"
     "  --errortype <0|1|2>      0=跳过错误,1=重试至成功,2=固定次数重试(默认1)\n"
     "  --retrytimes <N>         errortype=2时的重试次数\n"
     "  -h,--help                显示此帮助\n\n";
@@ -62,7 +61,6 @@ struct Args {
     std::string proxy;
     int threads=0;
     bool cover=false;
-    bool merge=false;
     int errortype=1;
     int retrytimes=5;
 };
@@ -84,7 +82,6 @@ static bool parseArgs(int argc, char** argv, Args& a){
         else if (s=="--proxy") a.proxy=next(i,s);
         else if (s=="--threads") a.threads=std::stoi(next(i,s));
         else if (s=="--cover") a.cover=true;
-        else if (s=="--merge") a.merge=true;
         else if (s=="--errortype") a.errortype=std::stoi(next(i,s));
         else if (s=="--retrytimes") a.retrytimes=std::stoi(next(i,s));
         else if (s=="-h"||s=="--help"){ a.command="help"; return true; }
@@ -132,7 +129,6 @@ static DownloadConfig setupConfig(const Args& a){
     cfg.oriImgType = "png";
     cfg.savePath = a.out + "/";
     cfg.isCoverExists = a.cover;
-    cfg.isMergeTile = a.merge;
     cfg.mergeFormat = "png";
     cfg.errorHandlerType = a.errortype;
     cfg.retryPasses = a.retrytimes;
@@ -169,10 +165,6 @@ static void downloadStage(std::vector<LayerInst>& layers, DownloadConfig& cfg){
     std::cout << "[mapdl] 下载完成：成功 "<<downloadedTotal<<"，错误 "<<errorsTotal<<"\n";
 }
 
-static void mergeStage(const std::vector<LayerInst>& layers, const DownloadConfig& cfg){
-    for (auto& inst : layers) task::mergeLayer(inst, cfg);
-}
-
 int main(int argc, char** argv){
     if (argc < 2){ printUsage(); return 0; }
     std::string first = argv[1];
@@ -207,8 +199,6 @@ int main(int argc, char** argv){
 
     long errorsTotal=0;
     downloadStage(layers, cfg);
-
-    if (a.merge) mergeStage(layers, cfg);
 
     return errorsTotal>0 ? 1 : 0;
 }
