@@ -1,10 +1,10 @@
-﻿# 地图瓦片下载器 (mapdl) — CLI 使用文档
+# 地图瓦片下载器 (mapdl) — CLI 使用文档
 
 `mapdl.exe` 是一个命令行地图瓦片（Tile）批量下载工具，支持内置图层与自定义 URL 模板，可指定缩放级别、地理范围（边界框/多边形）、并发线程、输出格式，并在下载后按级别合并为整图。
 
 - 语言/平台：C++17 / Windows (MSVC `cl.exe`)
 - 编译产物：`build\mapdl.exe`
-- 依赖：内置 stb 图像库（仅支持 PNG / JPEG）
+- 依赖：GDI+（Windows 系统图像库，随系统提供），无第三方依赖
 
 ---
 
@@ -99,7 +99,7 @@ mapdl.exe download \
 | `--bbox a,b,c,d` | 边界框：最小经度,最小纬度,最大经度,最大纬度（WGS84 度数） | 必填 |
 | `--poly lng,lat;lng,lat...` | 多边形顶点（逗号或分号分隔），自动闭合 | 与 `--bbox` 二选一 |
 | `--out <dir>` | 瓦片保存目录 | `tiles` |
-| `--format png\|jpg` | 输出格式（同时决定单片与合并格式；内置头仅支持 PNG/JPEG） | `png` |
+| `--format png\|jpg` | 输出格式（同时决定单片与合并格式；GDI+ 支持 PNG/JPEG/BMP） | `png` |
 | `--pathstyle <0..3>` | 文件路径模板索引（见第五节） | `3` |
 | `--coord wgs84\|gcj02` | 输入坐标系统 | `wgs84` |
 | `--proxy host:port` | HTTP 代理 | 直连 |
@@ -140,7 +140,7 @@ mapdl.exe download \
 
 - `--format png`：单片与合并图均为 PNG（默认）。
 - `--format jpg`：单片保存为 JPG，合并整图也输出 JPG；可用 `--jpgquality` 控制质量（0–1，默认 0.9）。
-- 内置图像头仅支持 **PNG / JPEG**；WebP/TIFF 需要额外库（libwebp/libtiff），当前不支持。
+- 图像后端为 GDI+，现成支持 PNG / JPEG / BMP；无需任何第三方库。
 - `--merge`：每下载完一个级别后自动调用合并逻辑，按级别生成整图。
 
 ---
@@ -160,7 +160,7 @@ mapdl.exe download \
 ## 九、注意事项与限制
 
 1. **仅 Windows + MSVC**：Makefile 使用 `cl.exe`，需在开发者命令行环境下构建。
-2. **图像格式受限**：内置头只支持 PNG/JPEG。
+2. **图像格式**：GDI+ 现成支持 PNG / JPEG / BMP。
 3. **子域扩展**：URL 模板中的 `{a-z}` / `{1-9}` 会被自动展开为镜像域名（如 `{1-4}` → s=1..4）。
 4. **目录创建**：`--out` 指定的保存目录会在运行时自动创建。
 5. **网络代理**：通过 `--proxy host:port` 配置；不填则直连。
