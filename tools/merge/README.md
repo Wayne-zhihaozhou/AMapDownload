@@ -8,7 +8,7 @@
 
 - Windows + MSYS2/MinGW toolchain（`g++`，支持 C++17）
 - 共享源码：`../../src/` 下的 `geo.cpp`、`http.cpp`、`img.cpp`、`json.cpp`、`merge.cpp`、`regiondb.cpp`、`task.cpp`、`url.cpp`
-- 区域配置：`../mapdl_regions.conf`（运行目录需能访问到该文件）
+- 区域配置：`../mapdl_regions.json`（运行目录需能访问到该文件）
 
 ## 编译
 
@@ -36,7 +36,7 @@ mapdl-merge.exe [options]
 | `--out <dir>` | 合并整图输出目录，默认 `<in>/tile-merge` |
 | `--minz <z>` `--maxz <z>` | 要合并的缩放级别范围（必需） |
 | `--bbox a,b,c,d` | 边界框：最小经度,最小纬度,最大经度,最大纬度（gcj02 度数） |
-| `--region <name>` | 区域名（省/市/区县，支持中文名或 adcode），读取 `mapdl_regions.conf` |
+| `--region <name>` | 区域名（省/市/区县，支持中文名或 adcode），读取 `mapdl_regions.json` |
 | `--threads <N>` | 并发线程数（默认 CPU 核数） |
 | `-h`, `--help` | 显示帮助 |
 

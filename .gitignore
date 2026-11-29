@@ -18,4 +18,4 @@ tiles/
 amap_region_raw.json
 
 # Generated region database config consumed by mapdl (--region)
-mapdl_regions.conf
+mapdl_regions.json
