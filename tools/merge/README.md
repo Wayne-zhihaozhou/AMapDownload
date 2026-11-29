@@ -7,8 +7,8 @@
 ## 依赖
 
 - Windows + MSYS2/MinGW toolchain（`g++`，支持 C++17）
-- 共享源码：`../src/` 下的 `geo.cpp`、`http.cpp`、`img.cpp`、`json.cpp`、`merge.cpp`、`regiondb.cpp`、`task.cpp`、`url.cpp`
-- 区域配置：`../data/regions.conf`（运行目录需能访问到该文件）
+- 共享源码：`../../src/` 下的 `geo.cpp`、`http.cpp`、`img.cpp`、`json.cpp`、`merge.cpp`、`regiondb.cpp`、`task.cpp`、`url.cpp`
+- 区域配置：`../../data/regions.conf`（运行目录需能访问到该文件）
 
 ## 编译
 
@@ -18,7 +18,7 @@ make            # 产出 build/mapdl-merge.exe
 make clean      # 清理 build/
 ```
 
-Makefile 会把 `../src/` 下的共享源码与本项目的 `main.cpp` 链接为单个可执行文件 `build/mapdl-merge.exe`。
+Makefile 会把 `../../src/` 下的共享源码与本项目的 `main.cpp` 链接为单个可执行文件 `build/mapdl-merge.exe`。
 
 ## 用法
 
