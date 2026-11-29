@@ -31,7 +31,6 @@ static void printUsage(){
     "  --zooms <10,11,12>       指定缩放级别(逗号分隔)\n"
     "  --minz <z> --maxz <z>    或用范围表示缩放级别\n"
     "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(WGS84度数)\n"
-    "  --poly lng,lat;lng,lat... 多边形顶点(逗号或分号分隔)，自动闭合\n"
     "  --region <name>            预设区域名(省/市),自动填充经纬度边界框,用 regions 查看所有可用区域\n"
     "  --out <dir>              瓦片保存目录，默认 ./tiles\n"
     "  --format png|jpg         输出格式(同时决定单片与合并格式;内置头仅支持PNG/JPEG)\n"
@@ -62,7 +61,6 @@ struct Args {
     std::vector<int> zooms;
     int minz=-1, maxz=-1;
     bool haveBbox=false; double bbox[4]={0,0,0,0};
-    std::string poly;
     std::string region;
     bool coordSet=false;
     std::string out = "tiles";
@@ -94,7 +92,6 @@ static bool parseArgs(int argc, char** argv, Args& a){
         else if (s=="--minz") a.minz=std::stoi(next(i,s));
         else if (s=="--maxz") a.maxz=std::stoi(next(i,s));
         else if (s=="--bbox"){ auto v=splitComma(next(i,s)); if(v.size()!=4){std::cerr<<"--bbox需要4个数\n";return false;} for(int k=0;k<4;k++)a.bbox[k]=std::stod(v[k]); a.haveBbox=true; }
-        else if (s=="--poly") a.poly=next(i,s);
         else if (s=="--out") a.out=next(i,s);
         else if (s=="--format"){ a.format=next(i,s); for(auto&c:a.format)c=(char)tolower((unsigned char)c); }
         else if (s=="--pathstyle") a.pathstyle=std::stoi(next(i,s));
@@ -129,21 +126,10 @@ static bool resolveRegion(Args& a){
 }
 
 static std::vector<MapPolygon> buildMapPolygons(const Args& a){
+    if (!a.haveBbox){ std::cerr << "错误: 需要 --bbox\n"; exit(2); }
+    LngLatPoint corners[4]={{a.bbox[0],a.bbox[1]},{a.bbox[2],a.bbox[1]},{a.bbox[2],a.bbox[3]},{a.bbox[0],a.bbox[3]}};
     std::vector<MercatorPoint> pts;
-    if (!a.poly.empty()){
-        std::string s = a.poly;
-        for (auto& c : s) if (c==';'||c=='，') c=',';
-        auto pairs = splitComma(s);
-        for (size_t i=0;i+1<pairs.size();i+=2){
-            if(pairs[i].empty()||pairs[i+1].empty()) continue;
-            LngLatPoint p(std::stod(pairs[i]),std::stod(pairs[i+1]));
-            if (a.coordSystem==1) p = GeoUtils::gcj02_To_wgs84(p);
-            pts.push_back(GeoUtils::LngLat2Mercator(p));
-        }
-    } else if (a.haveBbox){
-        LngLatPoint corners[4]={{a.bbox[0],a.bbox[1]},{a.bbox[2],a.bbox[1]},{a.bbox[2],a.bbox[3]},{a.bbox[0],a.bbox[3]}};
-        for (auto& c:corners){ LngLatPoint p(c.lng,c.lat); if(a.coordSystem==1)p=GeoUtils::gcj02_To_wgs84(p); pts.push_back(GeoUtils::LngLat2Mercator(p)); }
-    } else { std::cerr << "错误: 需要 --bbox 或 --poly\n"; exit(2); }
+    for (auto& c:corners){ LngLatPoint p(c.lng,c.lat); if(a.coordSystem==1)p=GeoUtils::gcj02_To_wgs84(p); pts.push_back(GeoUtils::LngLat2Mercator(p)); }
     MapPolygon poly; poly.path = pts; return {poly};
 }
 
