@@ -59,7 +59,6 @@ struct Args {
     int minz=-1, maxz=-1;
     bool haveBbox=false; double bbox[4]={0,0,0,0};
     std::string region;
-    std::string key;
     std::string out = "tiles";
     std::string proxy;
     int threads=0;
