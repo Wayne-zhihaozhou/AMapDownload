@@ -96,7 +96,7 @@ LayerInst calcLayerInst(int zoom, const std::vector<MapPolygon>& polygons, const
     LayerInst inst; inst.z = zoom;
     inst.polygons = polygons;
     if (polygons.empty()) return inst;
-    int n = 1 << zoom;
+    long n = 1L << zoom;
     const double RM = 20037508.342789244;
     double minx = 1e18, maxx = -1e18, miny = 1e18, maxy = -1e18;
     for (auto& poly : polygons)
@@ -166,15 +166,17 @@ std::map<std::string, ErrorTile> downloadLayer(LayerInst& inst, const DownloadCo
             size_t i = idx.fetch_add(1);
             if (i >= reqs.size()) break;
             const TileReq& r = reqs[i];
-            std::vector<std::string> bases = url::expandUrl(cfg.tileUrl);
             bool saved = false;
+            std::string style = pathStyleOf(cfg);
+            std::string pathAndName = tilePath(cfg, style, r.z, r.x, r.y);
+            // 默认跳过已存在的瓦片；--cover 才覆盖重下。
+            if (!cfg.isCoverExists && fileExists(pathAndName)){ saved = true; continue; }
+            std::vector<std::string> bases = url::expandUrl(cfg.tileUrl);
             for (auto& base : bases){
                 std::string u = url::getDialectUrl(cfg.tileName, base, r.z, r.x, r.y);
                 HttpClient http(cfg.proxy);
                 HttpRes res = http.getFileBytes(u, cfg.maxRetryPerTile);
                 if (res.ok && !res.data.empty()){
-                    std::string style = pathStyleOf(cfg);
-                    std::string pathAndName = tilePath(cfg, style, r.z, r.x, r.y);
                     if (saveTileBytes(res.data, pathAndName, cfg)){ saved = true; break; }
                 }
             }
@@ -193,23 +195,34 @@ std::map<std::string, ErrorTile> downloadLayer(LayerInst& inst, const DownloadCo
 std::map<std::string, ErrorTile> errorRetry(LayerInst& inst, std::map<std::string, ErrorTile>& errors, const DownloadConfig& cfg){
     int type = cfg.errorHandlerType;
     if (type == 0) return errors; // skip
-    while (true){
-        if (errors.empty()) break;
+    // 上限保护：永远失败的瓦片不能无限重试。
+    //   type==1: 重试至成功，但受 kMaxRoundsType1 限制。
+    //   type==2: 最多重试 retryPasses 轮后放弃。
+    const int kMaxRoundsType1 = 64;
+    int maxRounds = (type == 2) ? std::max(1, cfg.retryPasses) : kMaxRoundsType1;
+    int round = 0;
+    while (!errors.empty()){
+        if (round >= maxRounds) break;
+        ++round;
         std::vector<std::pair<std::string, ErrorTile>> list(errors.begin(), errors.end());
         std::string style = pathStyleOf(cfg);
         int threads = cfg.threads > 0 ? cfg.threads : cpuCount();
         std::mutex errMtx;
         std::atomic<long> ok{0};
         auto worker = [&](const ErrorTile& et){
-            HttpClient http(cfg.proxy);
-            std::string u = url::getDialectUrl(cfg.tileName, cfg.tileUrl, et.z, et.x, et.y);
-            HttpRes res = http.getFileBytes(u, cfg.maxRetryPerTile);
-            if (res.ok && !res.data.empty()){
-                std::string pathAndName = tilePath(cfg, style, et.z, et.x, et.y);
-                if (saveTileBytes(res.data, pathAndName, cfg)){
-                    std::lock_guard<std::mutex> lk(errMtx); ok++;
+            // 与主下载一致，先展开子域占位符({1-4}/{a-c})。
+            std::vector<std::string> bases = url::expandUrl(cfg.tileUrl);
+            bool saved = false;
+            for (auto& base : bases){
+                std::string u = url::getDialectUrl(cfg.tileName, base, et.z, et.x, et.y);
+                HttpClient http(cfg.proxy);
+                HttpRes res = http.getFileBytes(u, cfg.maxRetryPerTile);
+                if (res.ok && !res.data.empty()){
+                    std::string pathAndName = tilePath(cfg, style, et.z, et.x, et.y);
+                    if (saveTileBytes(res.data, pathAndName, cfg)){ saved = true; break; }
                 }
             }
+            if (saved){ std::lock_guard<std::mutex> lk(errMtx); ok++; }
         };
         // simple fan-out over error tiles
         std::vector<std::thread> pool;
@@ -218,8 +231,7 @@ std::map<std::string, ErrorTile> errorRetry(LayerInst& inst, std::map<std::strin
         // recompute remaining errors by checking files
         std::map<std::string, ErrorTile> remaining;
         for (auto& kv : list){
-            std::string styleLocal = style;
-            std::string pathAndName = tilePath(cfg, styleLocal, kv.second.z, kv.second.x, kv.second.y);
+            std::string pathAndName = tilePath(cfg, style, kv.second.z, kv.second.x, kv.second.y);
             if (!fileExists(pathAndName)) remaining[kv.first] = kv.second;
         }
         errors = remaining;

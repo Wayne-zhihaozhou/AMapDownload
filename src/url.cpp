@@ -111,9 +111,10 @@ std::string getFilePathNameNoSuffix(const std::string& pathStyle, int z, long x,
 }
 
 std::string getImageFileSuffix(int imgType, const std::string& oriImgType) {
-    if (imgType == 1 || oriImgType == "png") return "png";
-    if (imgType == 6 || imgType == 5 || imgType == 4) return "jpg";
-    if (imgType != 1 && oriImgType != "webp") return "jpg";
+    // 主信号来自 --format / provider 的 imgType；oriImgType 仅用于 orig(0) 等未指定场景。
+    if (imgType == 4 || imgType == 5 || imgType == 6) return "jpg";
+    if (imgType == 1) return "png";
+    if (oriImgType.empty()) return "png";
     return oriImgType;
 }
 

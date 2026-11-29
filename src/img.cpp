@@ -1,4 +1,4 @@
-#include "img.hpp"
+﻿#include "img.hpp"
 #include <windows.h>
 #include <gdiplus.h>
 #include <cstring>
@@ -66,18 +66,6 @@ RgbaImage readTile(const std::string& path) {
     return im;
 }
 
-static IStream* memToIStream(const std::vector<uint8_t>& data) {
-    HGLOBAL hmem = GlobalAlloc(GMEM_MOVEABLE, (size_t)data.size());
-    if (!hmem) return nullptr;
-    void* p = GlobalLock(hmem);
-    if (!p) { GlobalFree(hmem); return nullptr; }
-    memcpy(p, data.data(), data.size());
-    GlobalUnlock(hmem);
-    IStream* stm = nullptr;
-    CreateStreamOnHGlobal(hmem, TRUE, &stm);
-    return stm;
-}
-
 static bool writeGdiplus(const RgbaImage& im, const std::string& path, const std::string& format, float jpgQuality) {
     (void)jpgQuality;
     ensureGdiplus();
@@ -88,7 +76,7 @@ static bool writeGdiplus(const RgbaImage& im, const std::string& path, const std
         for (int x = 0; x < w; ++x) {
             size_t s = ((size_t)y * w + x) * 4;
             Color c(im.px[s+3], im.px[s+0], im.px[s+1], im.px[s+2]); // A,R,G,B
-            bmp.GetPixel(x, y, &c);
+            bmp.SetPixel(x, y, c);
         }
     }
     std::wstring wpath = ToWide(path);
@@ -96,7 +84,18 @@ static bool writeGdiplus(const RgbaImage& im, const std::string& path, const std
     if (format == "jpg" || format == "jpeg") guid = &ImageFormatJPEG;
     else if (format == "bmp") guid = &ImageFormatBMP;
     else guid = &ImageFormatPNG;
-    return bmp.Save(wpath.c_str(), guid, nullptr) == Ok;
+    Gdiplus::EncoderParameters encoderParams;
+    encoderParams.Count = 0;
+    if (guid == &ImageFormatJPEG){
+        // 精简版 gdiplusimaging.h: EncoderParameter 用 VOID* Value，无 union v。
+        encoderParams.Parameter[0].Guid = EncoderQuality;
+        encoderParams.Parameter[0].Type = EncoderParameterValueTypeLong;
+        encoderParams.Parameter[0].NumberOfValues = 1;
+        ULONG q = (ULONG)(jpgQuality * 100.0f + 0.5f);
+        if (q < 1) q = 1; else if (q > 100) q = 100;
+        encoderParams.Parameter[0].Value = &q;
+    }
+    return bmp.Save(wpath.c_str(), guid, &encoderParams) == Ok;
 }
 
 bool writeImage(const RgbaImage& im, const std::string& path, const std::string& format, float jpgQuality) {

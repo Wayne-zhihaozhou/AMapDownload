@@ -49,7 +49,7 @@ MercatorPoint LngLat2Mercator(const LngLatPoint& p){
 }
 
 Tile getTile(int z, long x, long y){
-    int n = 1 << z;
+    long n = 1L << z;
     double xMin = (double)x / n * 2 * RM - RM;
     double xMax = (double)(x+1) / n * 2 * RM - RM;
     double yTop = RM - (double)y / n * 2 * RM;

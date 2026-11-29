@@ -135,7 +135,12 @@ int main(int argc, char** argv){
     if (first!="download"){ printUsage(); return 1; }
 
     Args a;
-    if (!parseArgs(argc, argv, a)){ printUsage(); return 1; }
+    try {
+        if (!parseArgs(argc, argv, a)){ printUsage(); return 1; }
+    } catch (const std::exception& e){
+        std::cerr << "参数无效: " << e.what() << "\n";
+        return 2;
+    }
     if (a.command=="help"){ printUsage(); return 0; }
 
     DownloadConfig cfg;
@@ -177,7 +182,13 @@ int main(int argc, char** argv){
     cfg.log = [](const std::string& s){ std::cout << "[mapdl] " << s << "\n"; std::cout.flush(); };
 
     ensureDir(cfg.savePath);
-    std::vector<MapPolygon> polys = buildMapPolygons(a);
+    std::vector<MapPolygon> polys;
+    try {
+        polys = buildMapPolygons(a);
+    } catch (const std::exception& e){
+        std::cerr << "坐标无效: " << e.what() << "\n";
+        return 2;
+    }
 
     long totalTiles = 0;
     std::vector<LayerInst> layers;
