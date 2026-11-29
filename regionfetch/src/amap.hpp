@@ -19,6 +19,7 @@ struct AmapResult {
 struct DistrictNode {
     std::string name;
     std::string adcode;
+    std::string citycode;
     std::string level;
     std::string center;
     double lng = 0, lat = 0;
