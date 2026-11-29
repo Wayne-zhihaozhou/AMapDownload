@@ -16,19 +16,26 @@
 ## 用法
 
 ```
+rf.exe help [-h | --help]
 rf.exe fetch <outfile> --key <KEY> [--throttle <sec>]
-rf.exe convert <infile> <mapdl_regions.json>
-rf.exe help
+rf.exe convert <infile> <outfile>
 ```
 
 > 下列示例路径均相对于 rf 项目目录（`tools/regionfetch/`）。完整文件 `amap_region_raw.json` 由 `fetch` 在本目录生成；`convert` 读取本地该文件，把下载器配置输出到上层的 `..\mapdl_regions.json`（供 `mapdl` 使用）。
+
+### help
+
+打印用法说明。可用 `help`、`-h` 或 `--help`。
 
 ### fetch
 
 从高德 `districts` 接口逐层拉取省、市、区县边界，完整保存为 JSON（含每个区域的名称 `name`、行政区代码 `adcode`、区号 `citycode`、级别 `level`、中心点 `center`、矩形框 `bbox` 与多边形坐标 `polyline`）。网络请求较重，建议只运行一次。
 
-- `--key <KEY>`：高德 Web服务 API Key（必需）
-- `--throttle <sec>`：每次请求间隔秒数（默认 0）
+| 参数 | 是否必需 | 说明 |
+|---|---|---|
+| `<outfile>` | 是（位置参数） | 完整 JSON 输出文件路径，如 `amap_region_raw.json` |
+| `--key <KEY>` | 是 | 高德 **Web服务** 类型 API Key（JS 密钥不可用） |
+| `--throttle <sec>` | 否 | 每次请求间隔秒数，默认 `0`（不延迟） |
 
 示例：
 
@@ -40,11 +47,26 @@ rf.exe fetch amap_region_raw.json --key <YOUR_KEY> --throttle 0.2
 
 读取 fetch 生成的完整文件，提取省/市/区县的矩形框，生成 `mapdl` 的 `regiondb::load` 可消费的 `mapdl_regions.json`（仅保留 name/adcode/bbox，不含 polyline/citycode/level/center）。可脱离网络反复执行。
 
+| 参数 | 是否必需 | 说明 |
+|---|---|---|
+| `<infile>` | 是 | `fetch` 生成的完整 JSON，如 `amap_region_raw.json` |
+| `<outfile>` | 是 | 下载器配置输出路径，如 `..\mapdl_regions.json` |
+
 示例：
 
 ```
 rf.exe convert amap_region_raw.json ..\mapdl_regions.json
 ```
+
+## 退出码
+
+| 码 | 含义 |
+|---|---|
+| `0` | 成功 |
+| `1` | 运行时失败（拉取/转换出错、文件读写失败等） |
+| `2` | 参数错误（缺必需参数或用法不正确） |
+
+> 说明：`--key` / `--throttle` 仅被 `fetch` 识别，传给 `convert` 会被忽略；两个命令均不支持同时传多个文件或通配符。
 
 ## 输出文件字段说明
 
