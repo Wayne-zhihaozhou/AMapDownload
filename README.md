@@ -38,8 +38,6 @@ mapdl.exe download \
 - 边界框为 gcj02，统一按 gcj02 处理。
 - 配置来自 `mapdl_regions.json`；未找到该区域会直接报错并退出（返回码 2）。
 
-> **独立的合并工具**：不想把合并绑在下载命令里，可用子项目 `tools/merge/` 的 `mapdl-merge.exe`（见 [合并工具文档](tools/merge/README.md)）。它只读 `<in>` 目录瓦片、按级别合成为 `<out>/tile-merge/z=<级别>.png`。
-
 ---
 
 ## 三、选项详解（download）
