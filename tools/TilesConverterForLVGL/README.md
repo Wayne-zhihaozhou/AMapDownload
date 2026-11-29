@@ -22,6 +22,7 @@ lvglConverter <inputFolder> [options]
 | 选项 | 说明 |
 | --- | --- |
 | `--type <T>` | 目标像素格式:`RGB565SWAP`(默认)或 `RGB565`。`RGB332` / `RGB888` 为占位格式,不可用。 |
+| `--output <dir>` | 把生成的 `.bin` 写入指定目录(而非源 PNG 同目录),**相对子文件夹结构保持不变**。`-o` 是其简写。 |
 | `--ignore-existing` | 若某瓦片的 `.bin` 已存在且大小为规定长度(131076 字节),则跳过不重写。 |
 | `-h`, `--help` | 打印帮助并退出。 |
 
@@ -53,7 +54,9 @@ tiles\
 
 ## 4. 输出
 
-* 每个被转换的 `.png` 会在**同目录**下生成一个同名 `.bin`。
+* 默认情况下,每个被转换的 `.png` 会在**同目录**下生成一个同名 `.bin`。
+* 使用 `--output <dir>`(或 `-o`)时,`.bin` 会写入该目录,**相对子文件夹结构保持不变**:
+  输入 `tiles\0\0.png` 对应输出 `<dir>\0\0.bin`。父目录会自动创建。
 * `.bin` 结构:`[ uint32 小端头信息 ][ RGB565 像素数据 ]`。
   * 头信息:把高×宽及标志位打包进一个 little-endian `uint`(含固定标志位)。
   * 每个像素为一个 `ushort` 的 5-6-5 打包值。
@@ -84,6 +87,10 @@ lvglConverter "D:\map\tiles" --type RGB565SWAP
 
 # 跳过已生成且大小正确的 .bin(增量/断点续跑)
 lvglConverter "D:\map\tiles" --ignore-existing
+
+# 把 .bin 输出到指定目录,相对子文件夹结构保持不变
+lvglConverter "D:\map\tiles" --output "D:\map\lvgl_bins"
+# 等价简写: lvglConverter "D:\map\tiles" -o "D:\map\lvgl_bins"
 
 # 组合用法
 lvglConverter "D:\map\tiles" --type RGB565SWAP --ignore-existing
