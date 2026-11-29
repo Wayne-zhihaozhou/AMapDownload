@@ -33,6 +33,7 @@ make clean      # 删除 build\ 目录
 | --- | --- |
 | `download [options]` | 下载瓦片（默认命令） |
 | `regionbbox <name>` | 按名称向高德查询精确边界框并打印 |
+| `export <path>` | 从高德拉取全部省/市/区县矩形框,保存为 JSON 配置文件(需 `--key`) |
 | `help` / `-h` / `--help` | 显示帮助 |
 
 ```bat
@@ -42,6 +43,18 @@ mapdl.exe download --minz 12 --maxz 14 --bbox 120.5,30.2,121.0,30.8 --out tiles\
 ```
 
 > 不带任何参数运行会打印帮助信息并退出。
+
+### 生成区域配置文件（`export`）
+
+`--region` 依赖 `data/regions.conf` 预置的省/市/区县边界。需要更新或新建该配置时，可用 `export` 从高德拉取全部边界并保存为 JSON：
+
+```bat
+mapdl.exe export data/regions.conf --key 你的高德Web服务Key
+```
+
+- 需同时传 `--key`（Web服务类型）。
+- 数据量较大，执行可能耗时数分钟。
+- 生成后的配置可被 `download --region` 直接读取，避免每次联网查询。
 
 ---
 
