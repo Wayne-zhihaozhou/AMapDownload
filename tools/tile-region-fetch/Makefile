@@ -4,8 +4,8 @@ CXX ?= g++
 
 TARGET = build/tile-region-fetch.exe
 
-SOURCES = src/amap.cpp src/http.cpp src/json.cpp src/rf_main.cpp
-OBJECTS = build/amap.obj build/http.obj build/json.obj build/rf_main.obj
+SOURCES = src/amap.cpp src/http.cpp src/json.cpp src/main.cpp
+OBJECTS = build/amap.obj build/http.obj build/json.obj build/main.obj
 
 CXXFLAGS = -std=c++17 -Wall -O2 -Isrc -c
 LDFLAGS = -lws2_32
