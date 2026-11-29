@@ -19,17 +19,6 @@
 
 ---
 
-## 编译
-
-顶层使用 Makefile（MSYS2 GCC）构建，产物为 `build\mapdl.exe`：
-
-```bat
-make            # 产出 build\mapdl.exe
-make clean      # 清理 build\
-```
-
----
-
 ## 二、命令总览
 
 `mapdl.exe` 是**纯下载工具**，顶层仅支持 `download` 一个命令（以及帮助标志）：
