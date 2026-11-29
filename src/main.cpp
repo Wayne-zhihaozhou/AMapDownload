@@ -18,9 +18,8 @@ static void printUsage(){
     "  mapdl.exe regions\n"
     "  mapdl.exe help\n\n"
     "download 选项:\n"
-    "  --zooms <10,11,12>       指定缩放级别(逗号分隔)\n"
-    "  --minz <z> --maxz <z>    或用范围表示缩放级别\n"
-    "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(WGS84度数)\n"
+    "  --minz <z> --maxz <z>    指定缩放级别\n"
+    "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(gcj02度数)\n"
     "  --region <name>            预设区域名(省/市),自动填充经纬度边界框,用 regions 查看所有可用区域\n"
     "  --out <dir>              瓦片保存目录，默认 ./tiles\n"
     "  --pathstyle <0..3>       文件路径模板索引(默认3)\n"
@@ -42,7 +41,6 @@ static std::vector<std::string> splitComma(const std::string& s){
 
 struct Args {
     std::string command = "download";
-    std::vector<int> zooms;
     int minz=-1, maxz=-1;
     bool haveBbox=false; double bbox[4]={0,0,0,0};
     std::string region;
@@ -65,8 +63,7 @@ static bool parseArgs(int argc, char** argv, Args& a){
     };
     for (int i=0;i<(int)av.size();++i){
         std::string s = av[i];
-        if (s=="--zooms"){ for(auto t:splitComma(next(i,s))) if(!t.empty()) a.zooms.push_back(std::stoi(t)); }
-        else if (s=="--minz") a.minz=std::stoi(next(i,s));
+        if (s=="--minz") a.minz=std::stoi(next(i,s));
         else if (s=="--maxz") a.maxz=std::stoi(next(i,s));
         else if (s=="--bbox"){ auto v=splitComma(next(i,s)); if(v.size()!=4){std::cerr<<"--bbox需要4个数\n";return false;} for(int k=0;k<4;k++)a.bbox[k]=std::stod(v[k]); a.haveBbox=true; }
         else if (s=="--out") a.out=next(i,s);
@@ -105,12 +102,12 @@ static std::vector<MapPolygon> buildMapPolygons(const Args& a){
     MapPolygon poly; poly.path = pts; return {poly};
 }
 
-static bool prepareZooms(Args& a){
-    if (!a.zooms.empty()) return true;
-    if (a.minz<0||a.maxz<0){ std::cerr << "错误: 需要 --zooms 或 --minz/--maxz\n"; return false; }
-    for (int z=a.minz;z<=a.maxz;++z) a.zooms.push_back(z);
-    if (a.zooms.empty()){ std::cerr << "错误: 没有指定缩放级别\n"; return false; }
-    return true;
+static std::vector<int> prepareZooms(Args& a){
+    if (a.minz<0||a.maxz<0){ std::cerr << "错误: 需要 --minz/--maxz\n"; return {}; }
+    std::vector<int> zooms;
+    for (int z=a.minz;z<=a.maxz;++z) zooms.push_back(z);
+    if (zooms.empty()){ std::cerr << "错误: 没有指定缩放级别\n"; return {}; }
+    return zooms;
 }
 
 static DownloadConfig setupConfig(const Args& a){
@@ -183,7 +180,8 @@ int main(int argc, char** argv){
     if (a.command=="help"){ printUsage(); return 0; }
 
     if (!resolveRegion(a)) return 2;
-    if (!prepareZooms(a)) return 1;
+    std::vector<int> zooms = prepareZooms(a);
+    if (zooms.empty()) return 1;
     DownloadConfig cfg = setupConfig(a);
 
     ensureDir(cfg.savePath);
@@ -195,7 +193,7 @@ int main(int argc, char** argv){
         return 2;
     }
 
-    std::vector<LayerInst> layers = buildLayers(cfg, a.zooms, polys);
+    std::vector<LayerInst> layers = buildLayers(cfg, zooms, polys);
 
     long errorsTotal=0;
     if (a.noDownload){
