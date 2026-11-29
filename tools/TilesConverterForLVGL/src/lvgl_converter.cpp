@@ -6,8 +6,7 @@
  *
  * Header  : num = (((height << 11) | width) << 10) | 4;   written little-endian.
  * Pixel   : r5=R>>3, g6=G>>2, b5=B>>3; word=(r5<<11)|(g6<<5)|b5.
- *           RGB565      -> word little-endian (low byte first)
- *           RGB565SWAP  -> word big-endian     (high byte first)
+ *           Output is RGB565SWAP: word written big-endian (high byte first).
  *
  * Speed wins over the original C# build:
  *   - stb_image decodes PNGs straight into a buffer (no per-pixel GetPixel()).
@@ -22,7 +21,6 @@
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
-#include <cctype>
 #include <string>
 #include <vector>
 #include <thread>
@@ -33,12 +31,9 @@
 
 namespace fs = std::filesystem;
 
-enum class ImgType { RGB332, RGB565, RGB565SWAP, RGB888 };
-
 struct Options {
     std::string folderPath;
     std::string outputPath;
-    ImgType     type         = ImgType::RGB565SWAP;  // user-requested default (original was RGB565)
     bool        ignoreExisting = false;
     bool        showHelp     = false;
 };
@@ -50,17 +45,6 @@ struct Task { size_t start; size_t len; int ok = 0; };
 
 /* ---- argument parsing -------------------------------------------------- */
 
-static ImgType parseType(const std::string &v)
-{
-    std::string s = v;
-    for (auto &c : s) c = (char)std::tolower((unsigned char)c);
-    if (s == "rgb332")             return ImgType::RGB332;
-    if (s == "rgb565")             return ImgType::RGB565;
-    if (s == "rgb565swap" || s == "rgb565_swap") return ImgType::RGB565SWAP;
-    if (s == "rgb888")             return ImgType::RGB888;
-    throw std::runtime_error("Unknown type '" + v + "'. Use RGB565 or RGB565SWAP.");
-}
-
 static void printUsage(std::FILE *w)
 {
     std::fprintf(w, "lvglConverter - convert PNG map tiles into LVGL binary images (.bin)\n\n");
@@ -69,8 +53,6 @@ static void printUsage(std::FILE *w)
     std::fprintf(w, "Arguments:\n");
     std::fprintf(w, "  <inputFolder>    Folder containing numbered subfolders of PNG map tiles (required).\n\n");
     std::fprintf(w, "Options:\n");
-    std::fprintf(w, "  --type <T>       Target pixel format: RGB565SWAP (default) or RGB565.\n");
-    std::fprintf(w, "                   RGB332 / RGB888 are placeholders and not available.\n");
     std::fprintf(w, "  --output <dir>   Write .bin files under this directory instead of next to\n");
     std::fprintf(w, "                   the source PNGs (relative folder structure is preserved).\n");
     std::fprintf(w, "                   -o is a short form of --output.\n");
@@ -87,9 +69,6 @@ static Options parseArgs(int argc, char **argv)
         std::string a = argv[i];
         if (a == "-h" || a == "--help") {
             o.showHelp = true;
-        } else if (a == "--type") {
-            if (i + 1 >= argc) throw std::runtime_error("--type requires a value.");
-            o.type = parseType(argv[++i]);
         } else if (a == "--output" || a == "-o") {
             if (i + 1 >= argc) throw std::runtime_error(std::string(a) + " requires a value.");
             o.outputPath = argv[++i];
@@ -195,13 +174,13 @@ static bool convertOne(const std::string &inPath, const Options &opt)
     out[2] = (unsigned char)((num >> 16) & 0xFF);
     out[3] = (unsigned char)((num >> 24) & 0xFF);
 
-    const bool swap = (opt.type == ImgType::RGB565SWAP);
     unsigned char *pix = out + 4;
     const unsigned char *src = rgba;
     for (size_t i = 0; i < px; ++i) {
         uint16_t word = ((src[0] >> 3) << 11) | ((src[1] >> 2) << 5) | (src[2] >> 3);
-        if (swap) { pix[0] = (unsigned char)(word >> 8); pix[1] = (unsigned char)(word & 0xFF); }
-        else      { pix[0] = (unsigned char)(word & 0xFF); pix[1] = (unsigned char)((word >> 8) & 0xFF); }
+        /* RGB565SWAP: big-endian, high byte first. */
+        pix[0] = (unsigned char)(word >> 8);
+        pix[1] = (unsigned char)(word & 0xFF);
         pix += 2; src += 4;
     }
     png_free(rgba);
@@ -291,17 +270,11 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    if (opt.type == ImgType::RGB332 || opt.type == ImgType::RGB888) {
-        std::fprintf(stderr, "Error: Target type '%s' is not available.\n",
-                     opt.type == ImgType::RGB332 ? "RGB332" : "RGB888");
-        return 2;
-    }
-
     std::printf("LVGL map-tile converter\n");
     std::printf("  Folder      : %s\n", opt.folderPath.c_str());
     if (!opt.outputPath.empty())
         std::printf("  Output dir  : %s\n", opt.outputPath.c_str());
-    std::printf("  Type        : %s\n", opt.type == ImgType::RGB565SWAP ? "RGB565SWAP" : "RGB565");
+    std::printf("  Format      : RGB565SWAP\n");
     std::printf("  Ignore exist: %s\n", opt.ignoreExisting ? "yes" : "no");
     std::printf("  Tiles found : %zu\n\n", files.size());
 

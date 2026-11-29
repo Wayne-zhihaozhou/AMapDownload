@@ -21,14 +21,14 @@ lvglConverter <inputFolder> [options]
 
 | 选项 | 说明 |
 | --- | --- |
-| `--type <T>` | 目标像素格式:`RGB565SWAP`(默认)或 `RGB565`。`RGB332` / `RGB888` 为占位格式,不可用。 |
 | `--output <dir>` | 把生成的 `.bin` 写入指定目录(而非源 PNG 同目录),**相对子文件夹结构保持不变**。`-o` 是其简写。 |
 | `--ignore-existing` | 若某瓦片的 `.bin` 已存在且大小为规定长度(131076 字节),则跳过不重写。 |
 | `-h`, `--help` | 打印帮助并退出。 |
 
-* 额外支持（不影响原有行为）：`-help` 等价于 `--help`；`--type rgb565_swap` 是 `RGB565SWAP` 的下划线写法，等价于 `rgb565swap`。
+* 输出格式固定为 `RGB565SWAP`(大端写入,高字节在前),无其他可选格式。
+* 额外支持（不影响原有行为）：`-help` 等价于 `--help`。
 
-> 参数顺序任意,例如 `--type RGB565SWAP "C:\tiles"` 也可以。
+> 参数顺序任意,例如 `"C:\tiles" --output "C:\out"` 也可以。
 
 ---
 
@@ -60,7 +60,7 @@ tiles\
 * `.bin` 结构:`[ uint32 小端头信息 ][ RGB565 像素数据 ]`。
   * 头信息:把高×宽及标志位打包进一个 little-endian `uint`(含固定标志位)。
   * 每个像素为一个 `ushort` 的 5-6-5 打包值。
-* `RGB565`:像素字节按小端写入;`RGB565SWAP`:按大端写入(高字节在前)。
+* `RGB565SWAP`:像素字节按大端写入(高字节在前)。格式固定,不可通过参数更改。
 
 ---
 
@@ -79,11 +79,8 @@ tiles\
 ## 6. 示例
 
 ```bash
-# 基本转换(默认 RGB565SWAP)
+# 基本转换(输出固定为 RGB565SWAP)
 lvglConverter "D:\map\tiles"
-
-# RGB565SWAP 交换字节序
-lvglConverter "D:\map\tiles" --type RGB565SWAP
 
 # 跳过已生成且大小正确的 .bin(增量/断点续跑)
 lvglConverter "D:\map\tiles" --ignore-existing
@@ -93,7 +90,7 @@ lvglConverter "D:\map\tiles" --output "D:\map\lvgl_bins"
 # 等价简写: lvglConverter "D:\map\tiles" -o "D:\map\lvgl_bins"
 
 # 组合用法
-lvglConverter "D:\map\tiles" --type RGB565SWAP --ignore-existing
+lvglConverter "D:\map\tiles" --ignore-existing
 ```
 
 ---
