@@ -6,6 +6,17 @@
 - 编译产物：`build\mapdl.exe`
 - 依赖：自包含的 stb 图像库（PNG），运行时无第三方 DLL（构建需 MSYS2 GCC）
 
+### 项目组成
+
+本项目现在包含**两个相互独立的命令行工具**，下载与合并职责分离：
+
+| 工具 | 可执行文件 | 用途 | 文档 |
+| --- | --- | --- | --- |
+| 下载器 `mapdl` | `build\mapdl.exe` | 批量下载高德瓦片；可选在下载后按级别合并为整图 | 本文档 |
+| 合并器 `mapdl-merge` | `merge\build\mapdl-merge.exe` | 只把已下载的瓦片按级别合成为 PNG 整图（不联网、不下载） | [合并工具文档](merge/README.md) |
+
+若只想对已下载瓦片做合并，请使用独立项目 `merge/` 下的 `mapdl-merge.exe`（见上方链接），无需走下载流程。两者复用同一套合并逻辑与 gcj02 坐标基准。
+
 ---
 
 ## 一、构建
@@ -23,23 +34,35 @@ make
 make clean      # 删除 build\ 目录
 ```
 
+### 构建合并工具（独立项目）
+
+合并工具 `mapdl-merge.exe` 位于子项目 `merge/`，用其自带的 Makefile 单独编译：
+
+```sh
+cd merge
+make            # 产出 build\mapdl-merge.exe
+make clean      # 删除 merge\build\ 目录
+```
+
 ---
 
 ## 二、命令总览
 
-工具支持三个顶层命令：
+`mapdl.exe` 是**纯下载工具**，顶层仅支持 `download` 一个命令（以及帮助标志）：
 
 | 命令 | 说明 |
 | --- | --- |
-| `download [options]` | 下载瓦片（默认命令） |
-| `help` / `-h` / `--help` | 显示帮助 |
+| `download [options]` | 下载瓦片（默认命令，可选 `--merge` 在下载后合并为整图） |
+| `-h` / `--help` | 显示帮助（返回码 0） |
 
 ```bat
-mapdl.exe help
+mapdl.exe --help
 mapdl.exe download --minz 12 --maxz 14 --bbox 120.5,30.2,121.0,30.8 --out tiles\hangzhou
 ```
 
-> 不带任何参数运行会打印帮助信息并退出。
+> 不带任何参数运行会打印帮助信息并退出（返回码 0）。
+>
+> 若只想做合并、不走下载，见独立工具 [mapdl-merge.exe](merge/README.md)，它没有 `download` 命令，直接带选项调用即可。
 
 ---
 
@@ -84,6 +107,8 @@ mapdl.exe download \
 - `--no-download` 会跳过下载阶段（不发起任何网络请求），直接对已存在瓦片执行合并。
 - 合并产物位于 `<out>\tile-merge\z=<级别>.png`，按级别各生成一张整图。
 - 若某级别尺寸宽或高超过 65535 像素，该级别合并会被自动跳过并打印提示。
+
+> **独立的合并工具**：如果不想把合并绑在下载命令里，可用独立项目 `merge/` 的 `mapdl-merge.exe`（见 [合并工具文档](merge/README.md)）。它只读 `<in>` 目录的瓦片、按级别合成为 `<out>/tile-merge/z=<级别>.png`，用法更简洁。
 
 ---
 
