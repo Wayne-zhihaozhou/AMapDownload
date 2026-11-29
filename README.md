@@ -38,20 +38,6 @@ mapdl.exe download \
 - 边界框为 gcj02，统一按 gcj02 处理。
 - 配置来自 `mapdl_regions.json`；未找到该区域会直接报错并退出（返回码 2）。
 
-### 3. 对已下载瓦片只做合并（不联网）
-
-```bat
-mapdl.exe download \
-  --minz 13 --maxz 15 \
-  --bbox 120.5,30.2,121.0,30.8 \
-  --no-download --merge \
-  --out tiles\hz_merged
-```
-
-- `--no-download` 跳过下载阶段（不发起任何网络请求），必须同时带 `--merge`。
-- 参数（缩放级别、`--bbox/--region`、`--out`）须与下载时**完全一致**，否则读不到瓦片。
-- 产物位于 `<out>\tile-merge\z=<级别>.png`；某级别尺寸超 65535 像素会自动跳过并提示。
-
 > **独立的合并工具**：不想把合并绑在下载命令里，可用子项目 `tools/merge/` 的 `mapdl-merge.exe`（见 [合并工具文档](tools/merge/README.md)）。它只读 `<in>` 目录瓦片、按级别合成为 `<out>/tile-merge/z=<级别>.png`。
 
 ---
@@ -69,7 +55,6 @@ mapdl.exe download \
 | `--proxy host:port` | HTTP 代理 | 直连 |
 | `--threads <N>` | 并发线程数 | 自动（CPU核数×4，限制在 16~96） |
 | `--cover` | 覆盖已存在的瓦片 | 否 |
-| `--no-download` | 跳过下载阶段，仅对已存在瓦片执行合并（需配合 `--merge`） | 否 |
 | `--merge` | 下载后按级别合并为整图 | 否 |
 | `--errortype <0\|1\|2>` | 错误处理：0=跳过,1=重试至成功,2=固定次数重试 | `1` |
 | `--retrytimes <N>` | `errortype=2` 时的重试次数 | `5` |

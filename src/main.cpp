@@ -41,7 +41,6 @@ static void printUsage(){
     "  --proxy host:port        HTTP代理(默认直连，需要时填写 host:port)\n"
     "  --threads <N>            并发线程数(默认CPU核数)\n"
     "  --cover                  覆盖已存在的瓦片\n"
-    "  --no-download            跳过下载阶段，仅对已存在瓦片执行合并(需配合 --merge)\n"
     "  --merge                  下载后按级别合并为整图\n"
     "  --errortype <0|1|2>      0=跳过错误,1=重试至成功,2=固定次数重试(默认1)\n"
     "  --retrytimes <N>         errortype=2时的重试次数\n"
@@ -63,7 +62,6 @@ struct Args {
     std::string proxy;
     int threads=0;
     bool cover=false;
-    bool noDownload=false;
     bool merge=false;
     int errortype=1;
     int retrytimes=5;
@@ -86,7 +84,6 @@ static bool parseArgs(int argc, char** argv, Args& a){
         else if (s=="--proxy") a.proxy=next(i,s);
         else if (s=="--threads") a.threads=std::stoi(next(i,s));
         else if (s=="--cover") a.cover=true;
-        else if (s=="--no-download") a.noDownload=true;
         else if (s=="--merge") a.merge=true;
         else if (s=="--errortype") a.errortype=std::stoi(next(i,s));
         else if (s=="--retrytimes") a.retrytimes=std::stoi(next(i,s));
@@ -209,11 +206,7 @@ int main(int argc, char** argv){
     std::vector<LayerInst> layers = buildLayers(cfg, zooms, polys);
 
     long errorsTotal=0;
-    if (a.noDownload){
-        std::cout << "[mapdl] 已跳过下载阶段，仅处理已存在的瓦片\n";
-    } else {
-        downloadStage(layers, cfg);
-    }
+    downloadStage(layers, cfg);
 
     if (a.merge) mergeStage(layers, cfg);
 
