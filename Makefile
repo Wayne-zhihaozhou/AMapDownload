@@ -1,5 +1,7 @@
 SHELL := /bin/sh
 
+export PATH := /mingw64/bin:/mingw32/bin:/usr/bin:$(PATH)
+
 CXX ?= g++
 
 TARGET = build/mapdl.exe
