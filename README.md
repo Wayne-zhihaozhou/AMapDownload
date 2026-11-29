@@ -32,12 +32,12 @@ make clean      # 删除 build\ 目录
 | 命令 | 说明 |
 | --- | --- |
 | `download [options]` | 下载瓦片（默认命令） |
-| `regions` | 列出预设可用区域名与范围 |
+| `regionbbox <name>` | 按名称向高德查询精确边界框并打印 |
 | `help` / `-h` / `--help` | 显示帮助 |
 
 ```bat
 mapdl.exe help
-mapdl.exe regions
+mapdl.exe regionbbox 杭州 --key 你的Key
 mapdl.exe download --minz 12 --maxz 14 --bbox 120.5,30.2,121.0,30.8 --out tiles\hangzhou
 ```
 
@@ -56,47 +56,31 @@ mapdl.exe download \
   --out tiles\hangzhou
 ```
 
-### 2. 按省/市名称下载（预设区域，自动填充经纬度边界框）
+### 2. 按省/市名称下载（向高德实时查询精确边界）
 
-不必手填坐标，直接用预设区域名：
-
-```bat
-mapdl.exe download \
-  --region 杭州 \
-  --minz 12 --maxz 14 \
-  --out tiles\hangzhou
-```
-
-- 预设覆盖全部省级行政区及主要城市（见 `src/region.cpp` 的枚举表）。
-- 区域名支持中文或拼音（如 `杭州` / `hangzhou`），两者等价。
-- 区域边界框为 gcj02，统一按 gcj02 处理。
-- 运行 `mapdl.exe regions` 可列出全部可用区域名与范围。
-
-### 3. 使用高德实时精确边界（推荐，替代不准确的枚举值）
-
-预设枚举表 `src/region.cpp` 中的边界框为手工近似值，可能与真实省市边界存在偏差。需要更精确范围时，用 `--from-amap` 让工具按名称向高德边界查询接口实时请求准确边界框（gcj02），并自动用于下载：
+不必手填坐标，直接用区域名。工具按名称向高德 `v3/config/district` 边界查询接口请求，解析返回的边界多边形后计算经纬度边界框（gcj02）并用于下载：
 
 ```bat
 mapdl.exe download \
   --region 杭州 \
-  --from-amap \
   --key 你的高德Web服务Key \
   --minz 12 --maxz 14 \
   --out tiles\hangzhou
 ```
 
-- 需要高德的 **Web服务** API Key（在 [高德控制台](https://console.amap.com/dev/key/app) 创建，密钥类型选「Web服务」）。枚举值不准确时优先用此方式。
-- `--from-amap` 会覆盖 `--region` 的预设枚举边界框；若查询失败（Key 无效/限额用尽/名称无结果）会直接报错并退出（返回码 2），不会退回到估算值。
+- 区域名支持中文或拼音（如 `杭州` / `hangzhou`），两者等价。
+- 边界框为 gcj02，统一按 gcj02 处理。
+- 需要高德的 **Web服务** API Key（在 [高德控制台](https://console.amap.com/dev/key/app) 创建，密钥类型选「Web服务」）。用 `--region` 必须同时传 `--key`。
+- 查询失败（Key 无效/限额用尽/名称无结果）会直接报错并退出（返回码 2），不会退回到估算值。
 - 只想查看某区域的精确边界框而不下载时，用独立命令：
 
 ```bat
 mapdl.exe regionbbox 杭州 --key 你的高德Web服务Key
 ```
 
-- 该命令向高德 `v3/config/district` 边界查询接口请求，解析返回的边界多边形后计算经纬度边界框（gcj02）并打印；同时兼容简单 `polygon` 字符串与 GeoJSON `boundary` 两种返回结构。
-- 高额度调用可先跑 `regionbbox` 拿到精确坐标，再回填到 `src/region.cpp` 的枚举表以固化结果。
+- 该命令打印按名称查得的精确经纬度边界框（gcj02）；若希望不联网，可把打印出的边界框填入 `--bbox` 使用。
 
-### 4. 对已下载瓦片只做合并（不联网）
+### 3. 对已下载瓦片只做合并（不联网）
 
 地图瓦片此前已下载完毕，现在只想按级别合并成整图时，用 `--no-download` 跳过下载阶段。必须提供与下载时**完全一致**的参数（缩放级别、`--bbox/--region`、`--out`），否则合并读不到瓦片：
 
@@ -120,9 +104,8 @@ mapdl.exe download \
 | --- | --- | --- |
 | `--minz <z> --maxz <z>` | 指定缩放级别（范围） | — |
 | `--bbox a,b,c,d` | 边界框：最小经度,最小纬度,最大经度,最大纬度（gcj02 度数） | 必填 |
-| `--region <名称>` | 预设省/市区域名，自动填充经纬度边界框（gcj02），用 `regions` 查看所有可用区域 | 与 `--bbox` 二选一 |
-| `--from-amap` | 启用后按 `--region` 名称向高德实时查询精确边界框，覆盖预设枚举值（需配合 `--key`） | 否 |
-| `--key <KEY>` | 高德 Web服务 API Key；查询边界时需要 | — |
+| `--region <名称>` | 区域名（省/市，支持中文名或拼音），按名称向高德实时查询精确边界框（gcj02），需同时传 `--key` | 与 `--bbox` 二选一 |
+| `--key <KEY>` | 高德 Web服务 API Key；使用 `--region` 时必填 | — |
 | `--out <dir>` | 瓦片保存目录 | `tiles` |
 | `--proxy host:port` | HTTP 代理 | 直连 |
 | `--threads <N>` | 并发线程数 | CPU 核数 |

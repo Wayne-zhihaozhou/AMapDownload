@@ -4,8 +4,8 @@ CXX ?= g++
 
 TARGET = build/mapdl.exe
 
-SOURCES = src/amap.cpp src/geo.cpp src/http.cpp src/img.cpp src/main.cpp src/merge.cpp src/region.cpp src/task.cpp src/url.cpp
-OBJECTS = build/amap.obj build/geo.obj build/http.obj build/img.obj build/main.obj build/merge.obj build/region.obj build/task.obj build/url.obj
+SOURCES = src/amap.cpp src/geo.cpp src/http.cpp src/img.cpp src/main.cpp src/merge.cpp src/task.cpp src/url.cpp
+OBJECTS = build/amap.obj build/geo.obj build/http.obj build/img.obj build/main.obj build/merge.obj build/task.obj build/url.obj
 
 CXXFLAGS = -std=c++17 -Wall -O2 -Isrc -c
 LDFLAGS = -lws2_32
