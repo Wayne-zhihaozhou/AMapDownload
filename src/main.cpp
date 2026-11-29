@@ -115,7 +115,7 @@ static std::vector<MapPolygon> buildMapPolygons(const Args& a){
     if (!a.haveBbox){ std::cerr << "错误: 需要 --bbox\n"; exit(2); }
     LngLatPoint corners[4]={{a.bbox[0],a.bbox[1]},{a.bbox[2],a.bbox[1]},{a.bbox[2],a.bbox[3]},{a.bbox[0],a.bbox[3]}};
     std::vector<MercatorPoint> pts;
-    for (auto& c:corners){ LngLatPoint p(c.lng,c.lat); p=GeoUtils::gcj02_To_wgs84(p); pts.push_back(GeoUtils::LngLat2Mercator(p)); }
+    for (auto& c:corners){ pts.push_back(GeoUtils::LngLat2Mercator(c)); }
     MapPolygon poly; poly.path = pts; return {poly};
 }
 
