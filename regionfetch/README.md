@@ -20,7 +20,7 @@ rf.exe help
 
 ### fetch
 
-从高德 `districts` 接口逐层拉取省、市、区县边界,完整保存为 JSON(含每个区域的矩形框 bbox 与多边形坐标 polyline)。网络请求较重,建议只运行一次。
+从高德 `districts` 接口逐层拉取省、市、区县边界,完整保存为 JSON(含每个区域的名称 `name`、行政区代码 `adcode`、中心点 `center`、矩形框 `bbox` 与多边形坐标 `polyline`)。网络请求较重,建议只运行一次。
 
 - `--key <KEY>`:高德 Web服务 API Key(必需)
 - `--throttle <sec>`:每次请求间隔秒数(默认 0)
