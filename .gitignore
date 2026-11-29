@@ -1,0 +1,11 @@
+﻿# Build output
+mapdl.exe
+*.o
+*.obj
+*.exe
+build/
+
+# Windows
+Thumbs.db
+.DS_Store
+build.log
