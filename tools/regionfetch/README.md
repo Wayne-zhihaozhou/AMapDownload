@@ -21,8 +21,6 @@ rf.exe fetch <outfile> --key <KEY> [--throttle <sec>]
 rf.exe convert <infile> <outfile>
 ```
 
-> 下列示例路径均相对于 rf 项目目录（`tools/regionfetch/`）。完整文件 `amap_region_raw.json` 由 `fetch` 在本目录生成；`convert` 读取本地该文件，把下载器配置输出到上层的 `..\mapdl_regions.json`（供 `mapdl` 使用）。
-
 ### help
 
 打印用法说明。可用 `help`、`-h` 或 `--help`。
