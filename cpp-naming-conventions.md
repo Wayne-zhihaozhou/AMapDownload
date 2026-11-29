@@ -47,29 +47,3 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **命名空间** | 全小写 + 下划线 | `namespace my_project::network` | `namespace MyProject` | C++17 支持嵌套命名空间。 |
 | **非类型模板参数** | `snake_case` | `template<int max_elements>` | `template<int MAX_ELEMENTS>` | 视作普通常量/变量处理。 |
-
----
-
-### `.clang-tidy` 配置示例（直接复制使用）
-```yaml
-Checks: '-*,readability-identifier-naming'
-CheckOptions:
-  - key:             readability-identifier-naming.ClassCase
-    value:           lower_case
-  - key:             readability-identifier-naming.StructCase
-    value:           lower_case
-  - key:             readability-identifier-naming.FunctionCase
-    value:           lower_case
-  - key:             readability-identifier-naming.VariableCase
-    value:           lower_case
-  - key:             readability-identifier-naming.PrivateMemberSuffix
-    value:           '_'
-  - key:             readability-identifier-naming.EnumConstantCase
-    value:           lower_case
-  - key:             readability-identifier-naming.ConstantCase
-    value:           lower_case
-  - key:             readability-identifier-naming.NamespaceCase
-    value:           lower_case
-  - key:             readability-identifier-naming.MacroDefinitionCase
-    value:           UPPER_CASE
-```
