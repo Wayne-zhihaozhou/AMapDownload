@@ -19,30 +19,7 @@
 
 ---
 
-## 一、构建
-
-在 **MSYS2 ucrt64** 终端中执行：
-
-```sh
-cd /c/0_CODE/AMapDownload
-make
-```
-
-产物为 `build\mapdl.exe`。
-
-```sh
-make clean      # 删除 build\ 目录
-```
-
-### 构建合并工具（独立项目）
-
-合并工具 `mapdl-merge.exe` 位于子项目 `tools/merge/`，用其自带的 Makefile 单独编译：
-
-```sh
-cd tools/merge
-make            # 产出 build\mapdl-merge.exe
-make clean      # 删除 tools\merge\build\ 目录
-```
+编译详见 [BUILD.md](BUILD.md)。
 
 ---
 
