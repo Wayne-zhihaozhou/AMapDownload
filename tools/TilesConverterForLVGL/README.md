@@ -1,4 +1,4 @@
-﻿# lvglConverter CLI 使用说明
+# lvglConverter CLI 使用说明
 
 `lvglConverter` 是一个命令行工具,把 **PNG 地图瓦片**转换成 LVGL 嵌入式显示使用的
 二进制图像文件(`.bin`)。
@@ -8,8 +8,8 @@
 ## 1. 快速开始
 
 ```bash
-# 编译(首次)
-build.bat
+# 编译(首次,生成 bin/Release/lvglConverter.exe)
+make
 
 # 使用(默认 RGB565SWAP)
 bin\Release\lvglConverter.exe "C:\path\to\tiles"
