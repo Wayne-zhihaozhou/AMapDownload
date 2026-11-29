@@ -1,13 +1,13 @@
-#include "merge.hpp"
+﻿#include "merge.hpp"
 #include "img.hpp"
 #include <string>
-#include "platform.hpp"
+#include <windows.h>
 
 static void makeDirs(const std::string& path){
     size_t start = 0;
     while ((start = path.find('/', start)) != std::string::npos){
         std::string sub = path.substr(0, start);
-        if (!sub.empty() && sub != ".") platform::make_dirs(sub);
+        if (!sub.empty() && sub != ".") CreateDirectoryA(sub.c_str(), NULL);
         start++;
     }
 }

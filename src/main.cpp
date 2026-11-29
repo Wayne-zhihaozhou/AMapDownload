@@ -7,7 +7,7 @@
 #include <sstream>
 #include <cstdlib>
 #include <cctype>
-#include "platform.hpp"
+#include <windows.h>
 
 static std::string trim(const std::string& s){ size_t a=0,b=s.size(); while(a<b&&isspace((unsigned char)s[a]))a++; while(b>a&&isspace((unsigned char)s[b-1]))b--; return s.substr(a,b-a); }
 
@@ -121,7 +121,7 @@ static std::vector<MapPolygon> buildMapPolygons(const Args& a){
     MapPolygon poly; poly.path = pts; return {poly};
 }
 
-static void ensureDir(const std::string& p){ platform::make_dirs(p); }
+static void ensureDir(const std::string& p){ CreateDirectoryA(p.c_str(),NULL); }
 
 int main(int argc, char** argv){
     if (argc < 2){ printUsage(); return 0; }

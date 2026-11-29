@@ -4,7 +4,7 @@
 #include "http.hpp"
 #include "url.hpp"
 #include "merge.hpp"
-#include "platform.hpp"
+#include <windows.h>
 #include <thread>
 #include <mutex>
 #include <atomic>
@@ -19,7 +19,12 @@
 // Mirrors com.jmd.task.TaskStepFunc / TileCalculationTask / TileDownloadExecInst / TileMergeTask.
 
 namespace task {
-static int cpuCount(){ return platform::cpu_count(); }
+static int cpuCount(){
+    SYSTEM_INFO si; GetSystemInfo(&si);
+    if (si.dwNumberOfProcessors > 0) return (int)si.dwNumberOfProcessors;
+    auto hc = std::thread::hardware_concurrency();
+    return hc > 0 ? (int)hc : 4;
+}
 
 static bool fileExists(const std::string& path){
     FILE* f = fopen(path.c_str(), "rb");
@@ -34,8 +39,8 @@ static void makeDirsRecursive(const std::string& dir){
         char c = (i <= dir.size()) ? dir[i-1] : '\0';
         if (c == '/' || c == '\\') {
             std::string sub = dir.substr(0, i);
-            if (sub.size() > 2 && sub[1] == ':') platform::make_dirs(sub);
-            else if (sub != "." && sub != "/") platform::make_dirs(sub);
+            if (sub.size() > 2 && sub[1] == ':') CreateDirectoryA(sub.c_str(), NULL);
+            else if (sub != "." && sub != "/") CreateDirectoryA(sub.c_str(), NULL);
         }
     }
 }
@@ -233,7 +238,7 @@ std::map<std::string, ErrorTile> errorRetry(LayerInst& inst, std::map<std::strin
         if (cfg.log) cfg.log("瓦片重试，剩余 " + std::to_string(errors.size()) + " 张");
         if (type == 1 && !errors.empty()){
             long n = errors.size();
-            platform::sleep_ms(n >= 6 ? 1500 : (n >= 3 ? 3000 : 5000));
+            Sleep(n >= 6 ? 1500 : (n >= 3 ? 3000 : 5000));
         }
     }
     return errors;
