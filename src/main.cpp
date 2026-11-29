@@ -1,4 +1,4 @@
-﻿#include "geo.hpp"
+#include "geo.hpp"
 #include "provider.hpp"
 #include "task.hpp"
 #include <iostream>

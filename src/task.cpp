@@ -1,4 +1,4 @@
-﻿#define NOMINMAX
+#define NOMINMAX
 #include "task.hpp"
 #include "geo.hpp"
 #include "http.hpp"

@@ -1,4 +1,4 @@
-﻿#include "img.hpp"
+#include "img.hpp"
 #include <windows.h>
 #include <gdiplus.h>
 #include <cstring>
