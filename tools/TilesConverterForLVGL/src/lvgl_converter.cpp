@@ -1,4 +1,4 @@
-﻿/* lvgl_converter.cpp
+/* lvgl_converter.cpp
  * Fast C++ port of the reverse-engineered TilesConverterForLVGL tool.
  *
  * Converts PNG map tiles found under numbered subfolders into LVGL binary images:
@@ -37,6 +37,7 @@ enum class ImgType { RGB332, RGB565, RGB565SWAP, RGB888 };
 
 struct Options {
     std::string folderPath;
+    std::string outputPath;
     ImgType     type         = ImgType::RGB565SWAP;  // user-requested default (original was RGB565)
     bool        ignoreExisting = false;
     bool        showHelp     = false;
@@ -70,6 +71,9 @@ static void printUsage(std::FILE *w)
     std::fprintf(w, "Options:\n");
     std::fprintf(w, "  --type <T>       Target pixel format: RGB565SWAP (default) or RGB565.\n");
     std::fprintf(w, "                   RGB332 / RGB888 are placeholders and not available.\n");
+    std::fprintf(w, "  --output <dir>   Write .bin files under this directory instead of next to\n");
+    std::fprintf(w, "                   the source PNGs (relative folder structure is preserved).\n");
+    std::fprintf(w, "                   -o is a short form of --output.\n");
     std::fprintf(w, "  --ignore-existing   Skip tiles whose .bin already exists with the expected size.\n");
     std::fprintf(w, "  -h, --help       Show this help and exit.\n\n");
     std::fprintf(w, "Exit codes: 0 = all converted, 1 = some errors, 2 = usage/argument error.\n");
@@ -86,6 +90,9 @@ static Options parseArgs(int argc, char **argv)
         } else if (a == "--type") {
             if (i + 1 >= argc) throw std::runtime_error("--type requires a value.");
             o.type = parseType(argv[++i]);
+        } else if (a == "--output" || a == "-o") {
+            if (i + 1 >= argc) throw std::runtime_error(std::string(a) + " requires a value.");
+            o.outputPath = argv[++i];
         } else if (a == "--ignore-existing") {
             o.ignoreExisting = true;
         } else if (!a.empty() && a[0] == '-') {
@@ -156,7 +163,13 @@ static bool writeBin(const std::string &outPath, const unsigned char *data, size
 static bool convertOne(const std::string &inPath, const Options &opt)
 {
     fs::path p(inPath);
-    fs::path outPath = p.parent_path() / (p.filename().stem().string() + ".bin");
+    fs::path outPath;
+    if (!opt.outputPath.empty()) {
+        fs::path rel = fs::relative(p, opt.folderPath);
+        outPath = fs::path(opt.outputPath) / rel.replace_extension(".bin");
+    } else {
+        outPath = p.parent_path() / (p.filename().stem().string() + ".bin");
+    }
 
     /* Faithful to the original: only skip when ignore-existing is set AND the
      * output exists AND its size equals the hard-coded expected length. */
@@ -192,6 +205,12 @@ static bool convertOne(const std::string &inPath, const Options &opt)
         pix += 2; src += 4;
     }
     png_free(rgba);
+
+    if (!opt.outputPath.empty()) {
+        std::error_code ec;
+        fs::create_directories(outPath.parent_path(), ec);
+        if (ec) return false;
+    }
 
     return writeBin(outPath.string(), out, buf.size());
 }
@@ -280,6 +299,8 @@ int main(int argc, char **argv)
 
     std::printf("LVGL map-tile converter\n");
     std::printf("  Folder      : %s\n", opt.folderPath.c_str());
+    if (!opt.outputPath.empty())
+        std::printf("  Output dir  : %s\n", opt.outputPath.c_str());
     std::printf("  Type        : %s\n", opt.type == ImgType::RGB565SWAP ? "RGB565SWAP" : "RGB565");
     std::printf("  Ignore exist: %s\n", opt.ignoreExisting ? "yes" : "no");
     std::printf("  Tiles found : %zu\n\n", files.size());
