@@ -75,9 +75,9 @@ USAGE:
    There are also four more "_strided" functions for these as well.
 
    You can configure it with these global variables:
-      int stbi_write_tga_with_rle;             // defaults to true; set to 0 to disable RLE
-      int stbi_write_png_compression_level;    // defaults to 8; set to higher for more compression
-      int stbi_write_force_png_filter;         // defaults to -1; set to 0..5 to force a filter mode
+      int g_stbi_write_tga_with_rle;             // defaults to true; set to 0 to disable RLE
+      int g_stbi_write_png_compression_level;    // defaults to 8; set to higher for more compression
+      int g_stbi_write_force_png_filter;         // defaults to -1; set to 0..5 to force a filter mode
 
 
    You can define STBI_WRITE_NO_STDIO to disable the file variant of these
@@ -89,7 +89,7 @@ USAGE:
    The functions create an image file defined by the parameters. The image
    is a rectangle of pixels stored from left-to-right, top-to-bottom.
    Each pixel contains 'comp' channels of data stored interleaved with 8-bits
-   per channel, in the following order: 1=Y, 2=YA, 3=RGB, 4=RGBA. (Y is
+   per channel, in the following order: 1=yy, 2=YA, 3=RGB, 4=RGBA. (yy is
    monochrome color.) The rectangle is 'w' pixels wide and 'h' pixels tall.
    The *data pointer points to the first byte of the top-left-most pixel.
    For PNG, "stride_in_bytes" is the distance in bytes from the first byte of
@@ -105,7 +105,7 @@ USAGE:
    pass to stbi_write_* are exactly what ends up in the file.
 
    PNG creates output files with the same number of components as the input.
-   The BMP format expands Y to RGB in the file format and does not
+   The BMP format expands yy to RGB in the file format and does not
    output alpha.
 
    PNG supports writing rectangles of data even when the bytes storing rows of
@@ -116,14 +116,14 @@ USAGE:
    at the end of the line.)
 
    PNG allows you to set the deflate compression level by setting the global
-   variable 'stbi_write_png_compression_level' (it defaults to 8).
+   variable 'g_stbi_write_png_compression_level' (it defaults to 8).
 
    HDR expects linear float data. Since the format is always 32-bit rgb(e)
    data, alpha (if provided) is discarded, and for monochrome data it is
    replicated across all three channels.
 
    TGA supports RLE or non-RLE compressed data. To use non-RLE-compressed
-   data, set the global variable 'stbi_write_tga_with_rle' to 0.
+   data, set the global variable 'g_stbi_write_tga_with_rle' to 0.
 
    JPEG does ignore alpha channels in input data; quality is between 1 and 100.
    Higher quality looks better but results in a bigger image.
@@ -189,9 +189,9 @@ LICENSE
 #endif
 
 #ifndef STB_IMAGE_WRITE_STATIC  // C++ forbids static forward declarations
-STBIWDEF int stbi_write_tga_with_rle;
-STBIWDEF int stbi_write_png_compression_level;
-STBIWDEF int stbi_write_force_png_filter;
+STBIWDEF int g_stbi_write_tga_with_rle;
+STBIWDEF int g_stbi_write_png_compression_level;
+STBIWDEF int g_stbi_write_force_png_filter;
 #endif
 
 #ifndef STBI_WRITE_NO_STDIO
@@ -231,11 +231,11 @@ STBIWDEF void stbi_flip_vertically_on_write(int flip_boolean);
 #ifdef STB_IMAGE_WRITE_IMPLEMENTATION
 
 #ifdef _WIN32
-   #ifndef _CRT_SECURE_NO_WARNINGS
-   #define _CRT_SECURE_NO_WARNINGS
+   #ifndef CRT_SECURE_NO_WARNINGS
+   #define CRT_SECURE_NO_WARNINGS
    #endif
-   #ifndef _CRT_NONSTDC_NO_DEPRECATE
-   #define _CRT_NONSTDC_NO_DEPRECATE
+   #ifndef CRT_NONSTDC_NO_DEPRECATE
+   #define CRT_NONSTDC_NO_DEPRECATE
    #endif
 #endif
 
@@ -282,20 +282,20 @@ STBIWDEF void stbi_flip_vertically_on_write(int flip_boolean);
 #define STBIW_UCHAR(x) (unsigned char) ((x) & 0xff)
 
 #ifdef STB_IMAGE_WRITE_STATIC
-static int stbi_write_png_compression_level = 8;
-static int stbi_write_tga_with_rle = 1;
-static int stbi_write_force_png_filter = -1;
+static int g_stbi_write_png_compression_level = 8;
+static int g_stbi_write_tga_with_rle = 1;
+static int g_stbi_write_force_png_filter = -1;
 #else
-int stbi_write_png_compression_level = 8;
-int stbi_write_tga_with_rle = 1;
-int stbi_write_force_png_filter = -1;
+int g_stbi_write_png_compression_level = 8;
+int g_stbi_write_tga_with_rle = 1;
+int g_stbi_write_force_png_filter = -1;
 #endif
 
-static int stbi__flip_vertically_on_write = 0;
+static int g_stbi_flip_vertically_on_write = 0;
 
 STBIWDEF void stbi_flip_vertically_on_write(int flag)
 {
-   stbi__flip_vertically_on_write = flag;
+   g_stbi_flip_vertically_on_write = flag;
 }
 
 typedef struct
@@ -540,7 +540,7 @@ static void stbiw__write_pixels(stbi__write_context *s, int rgb_dir, int vdir, i
    if (!stbiw__validate_dimensions(x,y,comp))
       return;
 
-   if (stbi__flip_vertically_on_write)
+   if (g_stbi_flip_vertically_on_write)
       vdir *= -1;
 
    if (vdir < 0) {
@@ -631,12 +631,12 @@ static int stbi_write_tga_core(stbi__write_context *s, int x, int y, int comp, v
 {
    int has_alpha = (comp == 2 || comp == 4);
    int colorbytes = has_alpha ? comp-1 : comp;
-   int format = colorbytes < 2 ? 3 : 2; // 3 color channels (RGB/RGBA) = 2, 1 color channel (Y/YA) = 3
+   int format = colorbytes < 2 ? 3 : 2; // 3 color channels (RGB/RGBA) = 2, 1 color channel (yy/YA) = 3
 
    if (!stbiw__validate_dimensions(x, y, comp))
       return 0;
 
-   if (!stbi_write_tga_with_rle) {
+   if (!g_stbi_write_tga_with_rle) {
       return stbiw__outfile(s, -1, -1, x, y, comp, 0, (void *) data, stride_in_bytes, has_alpha, 0,
          "111 221 2222 11", 0, 0, format, 0, 0, 0, 0, 0, x, y, (colorbytes + has_alpha) * 8, has_alpha * 8);
    } else {
@@ -645,7 +645,7 @@ static int stbi_write_tga_core(stbi__write_context *s, int x, int y, int comp, v
 
       stbiw__writef(s, "111 221 2222 11", 0,0,format+8, 0,0,0, 0,0,x,y, (colorbytes + has_alpha) * 8, has_alpha * 8);
 
-      if (stbi__flip_vertically_on_write) {
+      if (g_stbi_flip_vertically_on_write) {
          j = 0;
          jend = y;
          jdir = 1;
@@ -904,7 +904,7 @@ static int stbiw__u32_to_string(unsigned int value, char* dest)
 
 static int stbi_write_hdr_core(stbi__write_context *s, int x, int y, int comp, float *data, ptrdiff_t stride_in_bytes)
 {
-   const char header_str_part1[] = "EXPOSURE=          1.0000000000000\n\n-Y ";
+   const char header_str_part1[] = "EXPOSURE=          1.0000000000000\n\n-yy ";
    const char header_str_part2[] = " +X ";
    const int header_str_part1_len = (int) (sizeof(header_str_part1) - 1); // sizeof includes terminating 0
    const int header_str_part2_len = (int) (sizeof(header_str_part2) - 1);
@@ -937,7 +937,7 @@ static int stbi_write_hdr_core(stbi__write_context *s, int x, int y, int comp, f
          stride_in_bytes = comp*x;
 
       for(i=0; i < y; i++)
-         stbiw__write_hdr_scanline(s, x, comp, scratch, data + stride_in_bytes*(stbi__flip_vertically_on_write ? y-1-i : i));
+         stbiw__write_hdr_scanline(s, x, comp, scratch, data + stride_in_bytes*(g_stbi_flip_vertically_on_write ? y-1-i : i));
       STBIW_FREE(scratch);
       return 1;
    }
@@ -982,7 +982,7 @@ STBIWDEF int stbi_write_hdr(char const *filename, int x, int y, int comp, const 
 //
 
 #ifndef STBIW_ZLIB_COMPRESS
-// stretchy buffer; stbiw__sbpush() == vector<>::push_back() -- stbiw__sbcount() == vector<>::size()
+// stretchy buffer; STBIW_SBPUSH() == vector<>::push_back() -- STBIW_SBCOUNT() == vector<>::size()
 #define stbiw__sbraw(a) ((int *) (void *) (a) - 2)
 #define stbiw__sbm(a)   stbiw__sbraw(a)[0]
 #define stbiw__sbn(a)   stbiw__sbraw(a)[1]
@@ -991,9 +991,9 @@ STBIWDEF int stbi_write_hdr(char const *filename, int x, int y, int comp, const 
 #define stbiw__sbmaybegrow(a,n) (stbiw__sbneedgrow(a,(n)) ? stbiw__sbgrow(a,n) : 0)
 #define stbiw__sbgrow(a,n)      stbiw__sbgrowf((void **) &(a), (n), sizeof(*(a)))
 
-#define stbiw__sbpush(a, v)      (stbiw__sbmaybegrow(a,1), (a)[stbiw__sbn(a)++] = (v))
-#define stbiw__sbcount(a)        ((a) ? stbiw__sbn(a) : 0)
-#define stbiw__sbfree(a)         ((a) ? STBIW_FREE(stbiw__sbraw(a)),0 : 0)
+#define STBIW_SBPUSH(a, v)      (stbiw__sbmaybegrow(a,1), (a)[stbiw__sbn(a)++] = (v))
+#define STBIW_SBCOUNT(a)        ((a) ? stbiw__sbn(a) : 0)
+#define STBIW_SBFREE(a)         ((a) ? STBIW_FREE(stbiw__sbraw(a)),0 : 0)
 
 static void *stbiw__sbgrowf(void **arr, int increment, int itemsize)
 {
@@ -1018,7 +1018,7 @@ static void *stbiw__sbgrowf(void **arr, int increment, int itemsize)
 static unsigned char *stbiw__zlib_flushf(unsigned char *data, unsigned int *bitbuffer, int *bitcount)
 {
    while (*bitcount >= 8) {
-      stbiw__sbpush(data, STBIW_UCHAR(*bitbuffer));
+      STBIW_SBPUSH(data, STBIW_UCHAR(*bitbuffer));
       *bitbuffer >>= 8;
       *bitcount -= 8;
    }
@@ -1064,10 +1064,10 @@ static unsigned int stbiw__zhash(unsigned char *data)
 #define stbiw__zlib_huff2(n)  stbiw__zlib_huffa(0x190 + (n)-144, 9)
 #define stbiw__zlib_huff3(n)  stbiw__zlib_huffa(0 + (n)-256,7)
 #define stbiw__zlib_huff4(n)  stbiw__zlib_huffa(0xc0 + (n)-280,8)
-#define stbiw__zlib_huff(n)  ((n) <= 143 ? stbiw__zlib_huff1(n) : (n) <= 255 ? stbiw__zlib_huff2(n) : (n) <= 279 ? stbiw__zlib_huff3(n) : stbiw__zlib_huff4(n))
-#define stbiw__zlib_huffb(n) ((n) <= 143 ? stbiw__zlib_huff1(n) : stbiw__zlib_huff2(n))
+#define STBIW_ZLIB_HUFF(n)  ((n) <= 143 ? stbiw__zlib_huff1(n) : (n) <= 255 ? stbiw__zlib_huff2(n) : (n) <= 279 ? stbiw__zlib_huff3(n) : stbiw__zlib_huff4(n))
+#define STBIW_ZLIB_HUFFB(n) ((n) <= 143 ? stbiw__zlib_huff1(n) : stbiw__zlib_huff2(n))
 
-#define stbiw__ZHASH   16384
+#define STBIW_ZHASH   16384
 
 #endif // STBIW_ZLIB_COMPRESS
 
@@ -1077,33 +1077,33 @@ STBIWDEF unsigned char * stbi_zlib_compress(unsigned char *data, int data_len, i
    // user provided a zlib compress implementation, use that
    return STBIW_ZLIB_COMPRESS(data, data_len, out_len, quality);
 #else // use builtin
-   static unsigned short lengthc[] = { 3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258, 259 };
-   static unsigned char  lengtheb[]= { 0,0,0,0,0,0,0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4,  4,  5,  5,  5,  5,  0 };
-   static unsigned short distc[]   = { 1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577, 32768 };
-   static unsigned char  disteb[]  = { 0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13 };
+   static unsigned short s_lengthc[] = { 3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258, 259 };
+   static unsigned char  s_lengtheb[]= { 0,0,0,0,0,0,0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4,  4,  5,  5,  5,  5,  0 };
+   static unsigned short s_distc[]   = { 1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577, 32768 };
+   static unsigned char  s_disteb[]  = { 0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13 };
    unsigned int bitbuf=0;
    int i,j, bitcount=0;
    unsigned char *out = NULL;
-   unsigned char ***hash_table = (unsigned char***) STBIW_MALLOC(stbiw__ZHASH * sizeof(unsigned char**));
+   unsigned char ***hash_table = (unsigned char***) STBIW_MALLOC(STBIW_ZHASH * sizeof(unsigned char**));
    if (hash_table == NULL)
       return NULL;
    if (quality < 5) quality = 5;
 
-   stbiw__sbpush(out, 0x78);   // DEFLATE 32K window
-   stbiw__sbpush(out, 0x5e);   // FLEVEL = 1
+   STBIW_SBPUSH(out, 0x78);   // DEFLATE 32K window
+   STBIW_SBPUSH(out, 0x5e);   // FLEVEL = 1
    stbiw__zlib_add(1,1);  // BFINAL = 1
    stbiw__zlib_add(1,2);  // BTYPE = 1 -- fixed huffman
 
-   for (i=0; i < stbiw__ZHASH; ++i)
+   for (i=0; i < STBIW_ZHASH; ++i)
       hash_table[i] = NULL;
 
    i=0;
    while (i < data_len-3) {
       // hash next 3 bytes of data to be compressed
-      int h = stbiw__zhash(data+i)&(stbiw__ZHASH-1), best=3;
+      int h = stbiw__zhash(data+i)&(STBIW_ZHASH-1), best=3;
       unsigned char *bestloc = 0;
       unsigned char **hlist = hash_table[h];
-      int n = stbiw__sbcount(hlist);
+      int n = STBIW_SBCOUNT(hlist);
       for (j=0; j < n; ++j) {
          if (hlist[j]-data > i-32768) { // if entry lies within window
             int d = stbiw__zlib_countm(hlist[j], data+i, data_len-i);
@@ -1115,13 +1115,13 @@ STBIWDEF unsigned char * stbi_zlib_compress(unsigned char *data, int data_len, i
          STBIW_MEMMOVE(hash_table[h], hash_table[h]+quality, sizeof(hash_table[h][0])*quality);
          stbiw__sbn(hash_table[h]) = quality;
       }
-      stbiw__sbpush(hash_table[h],data+i);
+      STBIW_SBPUSH(hash_table[h],data+i);
 
       if (bestloc) {
          // "lazy matching" - check match at *next* byte, and if it's better, do cur byte as literal
-         h = stbiw__zhash(data+i+1)&(stbiw__ZHASH-1);
+         h = stbiw__zhash(data+i+1)&(STBIW_ZHASH-1);
          hlist = hash_table[h];
-         n = stbiw__sbcount(hlist);
+         n = STBIW_SBCOUNT(hlist);
          for (j=0; j < n; ++j) {
             if (hlist[j]-data > i-32767) {
                int e = stbiw__zlib_countm(hlist[j], data+i+1, data_len-i-1);
@@ -1136,28 +1136,28 @@ STBIWDEF unsigned char * stbi_zlib_compress(unsigned char *data, int data_len, i
       if (bestloc) {
          int d = (int) (data+i - bestloc); // distance back
          STBIW_ASSERT(d <= 32767 && best <= 258);
-         for (j=0; best > lengthc[j+1]-1; ++j);
-         stbiw__zlib_huff(j+257);
-         if (lengtheb[j]) stbiw__zlib_add(best - lengthc[j], lengtheb[j]);
-         for (j=0; d > distc[j+1]-1; ++j);
+         for (j=0; best > s_lengthc[j+1]-1; ++j);
+         STBIW_ZLIB_HUFF(j+257);
+         if (s_lengtheb[j]) stbiw__zlib_add(best - s_lengthc[j], s_lengtheb[j]);
+         for (j=0; d > s_distc[j+1]-1; ++j);
          stbiw__zlib_add(stbiw__zlib_bitrev(j,5),5);
-         if (disteb[j]) stbiw__zlib_add(d - distc[j], disteb[j]);
+         if (s_disteb[j]) stbiw__zlib_add(d - s_distc[j], s_disteb[j]);
          i += best;
       } else {
-         stbiw__zlib_huffb(data[i]);
+         STBIW_ZLIB_HUFFB(data[i]);
          ++i;
       }
    }
    // write out final bytes
    for (;i < data_len; ++i)
-      stbiw__zlib_huffb(data[i]);
-   stbiw__zlib_huff(256); // end of block
+      STBIW_ZLIB_HUFFB(data[i]);
+   STBIW_ZLIB_HUFF(256); // end of block
    // pad with 0 bits to byte boundary
    while (bitcount)
       stbiw__zlib_add(0,1);
 
-   for (i=0; i < stbiw__ZHASH; ++i)
-      (void) stbiw__sbfree(hash_table[i]);
+   for (i=0; i < STBIW_ZHASH; ++i)
+      (void) STBIW_SBFREE(hash_table[i]);
    STBIW_FREE(hash_table);
 
    // store uncompressed instead if compression was worse
@@ -1166,11 +1166,11 @@ STBIWDEF unsigned char * stbi_zlib_compress(unsigned char *data, int data_len, i
       for (j = 0; j < data_len;) {
          int blocklen = data_len - j;
          if (blocklen > 32767) blocklen = 32767;
-         stbiw__sbpush(out, data_len - j == blocklen); // BFINAL = ?, BTYPE = 0 -- no compression
-         stbiw__sbpush(out, STBIW_UCHAR(blocklen)); // LEN
-         stbiw__sbpush(out, STBIW_UCHAR(blocklen >> 8));
-         stbiw__sbpush(out, STBIW_UCHAR(~blocklen)); // NLEN
-         stbiw__sbpush(out, STBIW_UCHAR(~blocklen >> 8));
+         STBIW_SBPUSH(out, data_len - j == blocklen); // BFINAL = ?, BTYPE = 0 -- no compression
+         STBIW_SBPUSH(out, STBIW_UCHAR(blocklen)); // LEN
+         STBIW_SBPUSH(out, STBIW_UCHAR(blocklen >> 8));
+         STBIW_SBPUSH(out, STBIW_UCHAR(~blocklen)); // NLEN
+         STBIW_SBPUSH(out, STBIW_UCHAR(~blocklen >> 8));
          memcpy(out+stbiw__sbn(out), data+j, blocklen);
          stbiw__sbn(out) += blocklen;
          j += blocklen;
@@ -1188,10 +1188,10 @@ STBIWDEF unsigned char * stbi_zlib_compress(unsigned char *data, int data_len, i
          j += blocklen;
          blocklen = 5552;
       }
-      stbiw__sbpush(out, STBIW_UCHAR(s2 >> 8));
-      stbiw__sbpush(out, STBIW_UCHAR(s2));
-      stbiw__sbpush(out, STBIW_UCHAR(s1 >> 8));
-      stbiw__sbpush(out, STBIW_UCHAR(s1));
+      STBIW_SBPUSH(out, STBIW_UCHAR(s2 >> 8));
+      STBIW_SBPUSH(out, STBIW_UCHAR(s2));
+      STBIW_SBPUSH(out, STBIW_UCHAR(s1 >> 8));
+      STBIW_SBPUSH(out, STBIW_UCHAR(s1));
    }
    *out_len = stbiw__sbn(out);
    // make returned pointer freeable
@@ -1205,7 +1205,7 @@ static unsigned int stbiw__crc32(unsigned char *buffer, int len)
 #ifdef STBIW_CRC32
     return STBIW_CRC32(buffer, len);
 #else
-   static unsigned int crc_table[256] =
+   static unsigned int s_crc_table[256] =
    {
       0x00000000, 0x77073096, 0xEE0E612C, 0x990951BA, 0x076DC419, 0x706AF48F, 0xE963A535, 0x9E6495A3,
       0x0eDB8832, 0x79DCB8A4, 0xE0D5E91E, 0x97D2D988, 0x09B64C2B, 0x7EB17CBD, 0xE7B82D07, 0x90BF1D91,
@@ -1244,19 +1244,19 @@ static unsigned int stbiw__crc32(unsigned char *buffer, int len)
    unsigned int crc = ~0u;
    int i;
    for (i=0; i < len; ++i)
-      crc = (crc >> 8) ^ crc_table[buffer[i] ^ (crc & 0xff)];
+      crc = (crc >> 8) ^ s_crc_table[buffer[i] ^ (crc & 0xff)];
    return ~crc;
 #endif
 }
 
 #define stbiw__wpng4(o,a,b,c,d) ((o)[0]=STBIW_UCHAR(a),(o)[1]=STBIW_UCHAR(b),(o)[2]=STBIW_UCHAR(c),(o)[3]=STBIW_UCHAR(d),(o)+=4)
-#define stbiw__wp32(data,v) stbiw__wpng4(data, (v)>>24,(v)>>16,(v)>>8,(v));
-#define stbiw__wptag(data,s) stbiw__wpng4(data, s[0],s[1],s[2],s[3])
+#define STBIW_WP32(data,v) stbiw__wpng4(data, (v)>>24,(v)>>16,(v)>>8,(v));
+#define STBIW_WPTAG(data,s) stbiw__wpng4(data, s[0],s[1],s[2],s[3])
 
 static void stbiw__wpcrc(unsigned char **data, int len)
 {
    unsigned int crc = stbiw__crc32(*data - len - 4, len+4);
-   stbiw__wp32(*data, crc);
+   STBIW_WP32(*data, crc);
 }
 
 static unsigned char stbiw__paeth(int a, int b, int c)
@@ -1270,13 +1270,13 @@ static unsigned char stbiw__paeth(int a, int b, int c)
 // @OPTIMIZE: provide an option that always forces left-predict or paeth predict
 static void stbiw__encode_png_line(unsigned char *pixels, ptrdiff_t stride_bytes, int width, int height, int y, int n, int filter_type, signed char *line_buffer)
 {
-   static int mapping[] = { 0,1,2,3,4 };
-   static int firstmap[] = { 0,1,0,5,6 };
-   int *mymap = (y != 0) ? mapping : firstmap;
+   static int s_mapping[] = { 0,1,2,3,4 };
+   static int s_firstmap[] = { 0,1,0,5,6 };
+   int *mymap = (y != 0) ? s_mapping : s_firstmap;
    int i;
    int type = mymap[filter_type];
-   unsigned char *z = pixels + stride_bytes * (stbi__flip_vertically_on_write ? height-1-y : y);
-   ptrdiff_t signed_stride = stbi__flip_vertically_on_write ? -stride_bytes : stride_bytes;
+   unsigned char *z = pixels + stride_bytes * (g_stbi_flip_vertically_on_write ? height-1-y : y);
+   ptrdiff_t signed_stride = g_stbi_flip_vertically_on_write ? -stride_bytes : stride_bytes;
 
    if (type==0) {
       memcpy(line_buffer, z, width*n);
@@ -1306,7 +1306,7 @@ static void stbiw__encode_png_line(unsigned char *pixels, ptrdiff_t stride_bytes
 
 STBIWDEF unsigned char *stbi_write_png_to_mem(const unsigned char *pixels, ptrdiff_t stride_bytes, int x, int y, int n, int *out_len)
 {
-   int force_filter = stbi_write_force_png_filter;
+   int force_filter = g_stbi_write_force_png_filter;
    int ctype[5] = { -1, 0, 4, 2, 6 };
    unsigned char sig[8] = { 137,80,78,71,13,10,26,10 };
    unsigned char *out,*o, *filt, *zlib;
@@ -1358,7 +1358,7 @@ STBIWDEF unsigned char *stbi_write_png_to_mem(const unsigned char *pixels, ptrdi
       STBIW_MEMMOVE(filt+j*(x*n+1)+1, line_buffer, x*n);
    }
    STBIW_FREE(line_buffer);
-   zlib = stbi_zlib_compress(filt, y*( x*n+1), &zlen, stbi_write_png_compression_level);
+   zlib = stbi_zlib_compress(filt, y*( x*n+1), &zlen, g_stbi_write_png_compression_level);
    STBIW_FREE(filt);
    if (!zlib) return 0;
 
@@ -1372,10 +1372,10 @@ STBIWDEF unsigned char *stbi_write_png_to_mem(const unsigned char *pixels, ptrdi
 
    o=out;
    STBIW_MEMMOVE(o,sig,8); o+= 8;
-   stbiw__wp32(o, 13); // header length
-   stbiw__wptag(o, "IHDR");
-   stbiw__wp32(o, x);
-   stbiw__wp32(o, y);
+   STBIW_WP32(o, 13); // header length
+   STBIW_WPTAG(o, "IHDR");
+   STBIW_WP32(o, x);
+   STBIW_WP32(o, y);
    *o++ = 8;
    *o++ = STBIW_UCHAR(ctype[n]);
    *o++ = 0;
@@ -1383,15 +1383,15 @@ STBIWDEF unsigned char *stbi_write_png_to_mem(const unsigned char *pixels, ptrdi
    *o++ = 0;
    stbiw__wpcrc(&o,13);
 
-   stbiw__wp32(o, zlen);
-   stbiw__wptag(o, "IDAT");
+   STBIW_WP32(o, zlen);
+   STBIW_WPTAG(o, "IDAT");
    STBIW_MEMMOVE(o, zlib, zlen);
    o += zlen;
    STBIW_FREE(zlib);
    stbiw__wpcrc(&o, zlen);
 
-   stbiw__wp32(o,0);
-   stbiw__wptag(o, "IEND");
+   STBIW_WP32(o,0);
+   STBIW_WPTAG(o, "IEND");
    stbiw__wpcrc(&o,0);
 
    STBIW_ASSERT(o == out + *out_len);
@@ -1435,28 +1435,28 @@ STBIWDEF int stbi_write_png_to_func(stbi_write_func *func, void *context, int x,
  * public domain Simple, Minimalistic JPEG writer - http://www.jonolick.com/code.html
  */
 
-static const unsigned char stbiw__jpg_ZigZag[] = { 0,1,5,6,14,15,27,28,2,4,7,13,16,26,29,42,3,8,12,17,25,30,41,43,9,11,18,
+static const unsigned char stbiw_jpg_zig_zag[] = { 0,1,5,6,14,15,27,28,2,4,7,13,16,26,29,42,3,8,12,17,25,30,41,43,9,11,18,
       24,31,40,44,53,10,19,23,32,39,45,52,54,20,22,33,38,46,51,55,60,21,34,37,47,50,56,59,61,35,36,48,49,57,58,62,63 };
 
-static void stbiw__jpg_writeBits(stbi__write_context *s, unsigned int *bitBufP, int *bitCntP, const unsigned short *bs) {
-   unsigned int bitBuf = *bitBufP;
-   int bitCnt = *bitCntP;
-   bitCnt += bs[1];
-   bitBuf |= bs[0] << (24 - bitCnt);
-   while(bitCnt >= 8) {
-      unsigned char c = (bitBuf >> 16) & 255;
+static void stbiw_jpg_write_bits(stbi__write_context *s, unsigned int *bit_buf_p, int *bit_cnt_p, const unsigned short *bs) {
+   unsigned int bit_buf = *bit_buf_p;
+   int bit_cnt = *bit_cnt_p;
+   bit_cnt += bs[1];
+   bit_buf |= bs[0] << (24 - bit_cnt);
+   while(bit_cnt >= 8) {
+      unsigned char c = (bit_buf >> 16) & 255;
       stbiw__putc(s, c);
       if(c == 255) {
          stbiw__putc(s, 0);
       }
-      bitBuf <<= 8;
-      bitCnt -= 8;
+      bit_buf <<= 8;
+      bit_cnt -= 8;
    }
-   *bitBufP = bitBuf;
-   *bitCntP = bitCnt;
+   *bit_buf_p = bit_buf;
+   *bit_cnt_p = bit_cnt;
 }
 
-static void stbiw__jpg_DCT(float *d0p, float *d1p, float *d2p, float *d3p, float *d4p, float *d5p, float *d6p, float *d7p) {
+static void stbiw_jpg_dct(float *d0p, float *d1p, float *d2p, float *d3p, float *d4p, float *d5p, float *d6p, float *d7p) {
    float d0 = *d0p, d1 = *d1p, d2 = *d2p, d3 = *d3p, d4 = *d4p, d5 = *d5p, d6 = *d6p, d7 = *d7p;
    float z1, z2, z3, z4, z5, z11, z13;
 
@@ -1504,7 +1504,7 @@ static void stbiw__jpg_DCT(float *d0p, float *d1p, float *d2p, float *d3p, float
    *d0p = d0;  *d2p = d2;  *d4p = d4;  *d6p = d6;
 }
 
-static void stbiw__jpg_calcBits(int val, unsigned short bits[2]) {
+static void stbiw_jpg_calc_bits(int val, unsigned short bits[2]) {
    int tmp1 = val < 0 ? -val : val;
    val = val < 0 ? val-1 : val;
    bits[1] = 1;
@@ -1514,74 +1514,74 @@ static void stbiw__jpg_calcBits(int val, unsigned short bits[2]) {
    bits[0] = val & ((1<<bits[1])-1);
 }
 
-static int stbiw__jpg_processDU(stbi__write_context *s, unsigned int *bitBuf, int *bitCnt, float *CDU, int du_stride, float *fdtbl, int DC, const unsigned short HTDC[256][2], const unsigned short HTAC[256][2]) {
-   const unsigned short EOB[2] = { HTAC[0x00][0], HTAC[0x00][1] };
-   const unsigned short M16zeroes[2] = { HTAC[0xF0][0], HTAC[0xF0][1] };
-   int dataOff, i, j, n, diff, end0pos, x, y;
-   int DU[64];
+static int stbiw_jpg_process_du(stbi__write_context *s, unsigned int *bit_buf, int *bit_cnt, float *cdu, int du_stride, float *fdtbl, int dc, const unsigned short htdc[256][2], const unsigned short htac[256][2]) {
+   const unsigned short eob[2] = { htac[0x00][0], htac[0x00][1] };
+   const unsigned short m16zeroes[2] = { htac[0xF0][0], htac[0xF0][1] };
+   int data_off, i, j, n, diff, end0pos, x, y;
+   int du[64];
 
    // DCT rows
-   for(dataOff=0, n=du_stride*8; dataOff<n; dataOff+=du_stride) {
-      stbiw__jpg_DCT(&CDU[dataOff], &CDU[dataOff+1], &CDU[dataOff+2], &CDU[dataOff+3], &CDU[dataOff+4], &CDU[dataOff+5], &CDU[dataOff+6], &CDU[dataOff+7]);
+   for(data_off=0, n=du_stride*8; data_off<n; data_off+=du_stride) {
+      stbiw_jpg_dct(&cdu[data_off], &cdu[data_off+1], &cdu[data_off+2], &cdu[data_off+3], &cdu[data_off+4], &cdu[data_off+5], &cdu[data_off+6], &cdu[data_off+7]);
    }
    // DCT columns
-   for(dataOff=0; dataOff<8; ++dataOff) {
-      stbiw__jpg_DCT(&CDU[dataOff], &CDU[dataOff+du_stride], &CDU[dataOff+du_stride*2], &CDU[dataOff+du_stride*3], &CDU[dataOff+du_stride*4],
-                     &CDU[dataOff+du_stride*5], &CDU[dataOff+du_stride*6], &CDU[dataOff+du_stride*7]);
+   for(data_off=0; data_off<8; ++data_off) {
+      stbiw_jpg_dct(&cdu[data_off], &cdu[data_off+du_stride], &cdu[data_off+du_stride*2], &cdu[data_off+du_stride*3], &cdu[data_off+du_stride*4],
+                     &cdu[data_off+du_stride*5], &cdu[data_off+du_stride*6], &cdu[data_off+du_stride*7]);
    }
    // Quantize/descale/zigzag the coefficients
    for(y = 0, j=0; y < 8; ++y) {
       for(x = 0; x < 8; ++x,++j) {
          float v;
          i = y*du_stride+x;
-         v = CDU[i]*fdtbl[j];
-         // DU[stbiw__jpg_ZigZag[j]] = (int)(v < 0 ? ceilf(v - 0.5f) : floorf(v + 0.5f));
+         v = cdu[i]*fdtbl[j];
+         // du[stbiw_jpg_zig_zag[j]] = (int)(v < 0 ? ceilf(v - 0.5f) : floorf(v + 0.5f));
          // ceilf() and floorf() are C99, not C89, but I /think/ they're not needed here anyway?
-         DU[stbiw__jpg_ZigZag[j]] = (int)(v < 0 ? v - 0.5f : v + 0.5f);
+         du[stbiw_jpg_zig_zag[j]] = (int)(v < 0 ? v - 0.5f : v + 0.5f);
       }
    }
 
-   // Encode DC
-   diff = DU[0] - DC;
+   // Encode dc
+   diff = du[0] - dc;
    if (diff == 0) {
-      stbiw__jpg_writeBits(s, bitBuf, bitCnt, HTDC[0]);
+      stbiw_jpg_write_bits(s, bit_buf, bit_cnt, htdc[0]);
    } else {
       unsigned short bits[2];
-      stbiw__jpg_calcBits(diff, bits);
-      stbiw__jpg_writeBits(s, bitBuf, bitCnt, HTDC[bits[1]]);
-      stbiw__jpg_writeBits(s, bitBuf, bitCnt, bits);
+      stbiw_jpg_calc_bits(diff, bits);
+      stbiw_jpg_write_bits(s, bit_buf, bit_cnt, htdc[bits[1]]);
+      stbiw_jpg_write_bits(s, bit_buf, bit_cnt, bits);
    }
    // Encode ACs
    end0pos = 63;
-   for(; (end0pos>0)&&(DU[end0pos]==0); --end0pos) {
+   for(; (end0pos>0)&&(du[end0pos]==0); --end0pos) {
    }
    // end0pos = first element in reverse order !=0
    if(end0pos == 0) {
-      stbiw__jpg_writeBits(s, bitBuf, bitCnt, EOB);
-      return DU[0];
+      stbiw_jpg_write_bits(s, bit_buf, bit_cnt, eob);
+      return du[0];
    }
    for(i = 1; i <= end0pos; ++i) {
       int startpos = i;
       int nrzeroes;
       unsigned short bits[2];
-      for (; DU[i]==0 && i<=end0pos; ++i) {
+      for (; du[i]==0 && i<=end0pos; ++i) {
       }
       nrzeroes = i-startpos;
       if ( nrzeroes >= 16 ) {
          int lng = nrzeroes>>4;
          int nrmarker;
          for (nrmarker=1; nrmarker <= lng; ++nrmarker)
-            stbiw__jpg_writeBits(s, bitBuf, bitCnt, M16zeroes);
+            stbiw_jpg_write_bits(s, bit_buf, bit_cnt, m16zeroes);
          nrzeroes &= 15;
       }
-      stbiw__jpg_calcBits(DU[i], bits);
-      stbiw__jpg_writeBits(s, bitBuf, bitCnt, HTAC[(nrzeroes<<4)+bits[1]]);
-      stbiw__jpg_writeBits(s, bitBuf, bitCnt, bits);
+      stbiw_jpg_calc_bits(du[i], bits);
+      stbiw_jpg_write_bits(s, bit_buf, bit_cnt, htac[(nrzeroes<<4)+bits[1]]);
+      stbiw_jpg_write_bits(s, bit_buf, bit_cnt, bits);
    }
    if(end0pos != 63) {
-      stbiw__jpg_writeBits(s, bitBuf, bitCnt, EOB);
+      stbiw_jpg_write_bits(s, bit_buf, bit_cnt, eob);
    }
-   return DU[0];
+   return du[0];
 }
 
 static int stbi_write_jpg_core(stbi__write_context *s, int width, int height, int comp, const void* data, int quality, ptrdiff_t stride_in_bytes) {
@@ -1611,9 +1611,9 @@ static int stbi_write_jpg_core(stbi__write_context *s, int width, int height, in
       0xe2,0xe3,0xe4,0xe5,0xe6,0xe7,0xe8,0xe9,0xea,0xf2,0xf3,0xf4,0xf5,0xf6,0xf7,0xf8,0xf9,0xfa
    };
    // Huffman tables
-   static const unsigned short YDC_HT[256][2] = { {0,2},{2,3},{3,3},{4,3},{5,3},{6,3},{14,4},{30,5},{62,6},{126,7},{254,8},{510,9}};
-   static const unsigned short UVDC_HT[256][2] = { {0,2},{1,2},{2,2},{6,3},{14,4},{30,5},{62,6},{126,7},{254,8},{510,9},{1022,10},{2046,11}};
-   static const unsigned short YAC_HT[256][2] = {
+   static const unsigned short ydc_ht[256][2] = { {0,2},{2,3},{3,3},{4,3},{5,3},{6,3},{14,4},{30,5},{62,6},{126,7},{254,8},{510,9}};
+   static const unsigned short uvdc_ht[256][2] = { {0,2},{1,2},{2,2},{6,3},{14,4},{30,5},{62,6},{126,7},{254,8},{510,9},{1022,10},{2046,11}};
+   static const unsigned short yac_ht[256][2] = {
       {10,4},{0,2},{1,2},{4,3},{11,4},{26,5},{120,7},{248,8},{1014,10},{65410,16},{65411,16},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
       {12,4},{27,5},{121,7},{502,9},{2038,11},{65412,16},{65413,16},{65414,16},{65415,16},{65416,16},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
       {28,5},{249,8},{1015,10},{4084,12},{65417,16},{65418,16},{65419,16},{65420,16},{65421,16},{65422,16},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
@@ -1631,7 +1631,7 @@ static int stbi_write_jpg_core(stbi__write_context *s, int width, int height, in
       {65515,16},{65516,16},{65517,16},{65518,16},{65519,16},{65520,16},{65521,16},{65522,16},{65523,16},{65524,16},{0,0},{0,0},{0,0},{0,0},{0,0},
       {2041,11},{65525,16},{65526,16},{65527,16},{65528,16},{65529,16},{65530,16},{65531,16},{65532,16},{65533,16},{65534,16},{0,0},{0,0},{0,0},{0,0},{0,0}
    };
-   static const unsigned short UVAC_HT[256][2] = {
+   static const unsigned short uvac_ht[256][2] = {
       {0,2},{1,2},{4,3},{10,4},{24,5},{25,5},{56,6},{120,7},{500,9},{1014,10},{4084,12},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
       {11,4},{57,6},{246,8},{501,9},{2038,11},{4085,12},{65416,16},{65417,16},{65418,16},{65419,16},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
       {26,5},{247,8},{1015,10},{4086,12},{32706,15},{65420,16},{65421,16},{65422,16},{65423,16},{65424,16},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
@@ -1649,16 +1649,16 @@ static int stbi_write_jpg_core(stbi__write_context *s, int width, int height, in
       {16352,14},{65517,16},{65518,16},{65519,16},{65520,16},{65521,16},{65522,16},{65523,16},{65524,16},{65525,16},{0,0},{0,0},{0,0},{0,0},{0,0},
       {1018,10},{32707,15},{65526,16},{65527,16},{65528,16},{65529,16},{65530,16},{65531,16},{65532,16},{65533,16},{65534,16},{0,0},{0,0},{0,0},{0,0},{0,0}
    };
-   static const int YQT[] = {16,11,10,16,24,40,51,61,12,12,14,19,26,58,60,55,14,13,16,24,40,57,69,56,14,17,22,29,51,87,80,62,18,22,
+   static const int yqt[] = {16,11,10,16,24,40,51,61,12,12,14,19,26,58,60,55,14,13,16,24,40,57,69,56,14,17,22,29,51,87,80,62,18,22,
                              37,56,68,109,103,77,24,35,55,64,81,104,113,92,49,64,78,87,103,121,120,101,72,92,95,98,112,100,103,99};
-   static const int UVQT[] = {17,18,24,47,99,99,99,99,18,21,26,66,99,99,99,99,24,26,56,99,99,99,99,99,47,66,99,99,99,99,99,99,
+   static const int uvqt[] = {17,18,24,47,99,99,99,99,18,21,26,66,99,99,99,99,24,26,56,99,99,99,99,99,47,66,99,99,99,99,99,99,
                               99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99};
    static const float aasf[] = { 1.0f * 2.828427125f, 1.387039845f * 2.828427125f, 1.306562965f * 2.828427125f, 1.175875602f * 2.828427125f,
                                  1.0f * 2.828427125f, 0.785694958f * 2.828427125f, 0.541196100f * 2.828427125f, 0.275899379f * 2.828427125f };
 
    int row, col, i, k, subsample;
-   float fdtbl_Y[64], fdtbl_UV[64];
-   unsigned char YTable[64], UVTable[64];
+   float fdtbl_y[64], fdtbl_uv[64];
+   unsigned char y_table[64], uv_table[64];
 
    if (!data || !stbiw__validate_dimensions(width, height, comp)) {
       return 0;
@@ -1673,16 +1673,16 @@ static int stbi_write_jpg_core(stbi__write_context *s, int width, int height, in
    quality = quality < 50 ? 5000 / quality : 200 - quality * 2;
 
    for(i = 0; i < 64; ++i) {
-      int uvti, yti = (YQT[i]*quality+50)/100;
-      YTable[stbiw__jpg_ZigZag[i]] = (unsigned char) (yti < 1 ? 1 : yti > 255 ? 255 : yti);
-      uvti = (UVQT[i]*quality+50)/100;
-      UVTable[stbiw__jpg_ZigZag[i]] = (unsigned char) (uvti < 1 ? 1 : uvti > 255 ? 255 : uvti);
+      int uvti, yti = (yqt[i]*quality+50)/100;
+      y_table[stbiw_jpg_zig_zag[i]] = (unsigned char) (yti < 1 ? 1 : yti > 255 ? 255 : yti);
+      uvti = (uvqt[i]*quality+50)/100;
+      uv_table[stbiw_jpg_zig_zag[i]] = (unsigned char) (uvti < 1 ? 1 : uvti > 255 ? 255 : uvti);
    }
 
    for(row = 0, k = 0; row < 8; ++row) {
       for(col = 0; col < 8; ++col, ++k) {
-         fdtbl_Y[k]  = 1 / (YTable [stbiw__jpg_ZigZag[k]] * aasf[row] * aasf[col]);
-         fdtbl_UV[k] = 1 / (UVTable[stbiw__jpg_ZigZag[k]] * aasf[row] * aasf[col]);
+         fdtbl_y[k]  = 1 / (y_table [stbiw_jpg_zig_zag[k]] * aasf[row] * aasf[col]);
+         fdtbl_uv[k] = 1 / (uv_table[stbiw_jpg_zig_zag[k]] * aasf[row] * aasf[col]);
       }
    }
 
@@ -1693,9 +1693,9 @@ static int stbi_write_jpg_core(stbi__write_context *s, int width, int height, in
       const unsigned char head1[] = { 0xFF,0xC0,0,0x11,8,(unsigned char)(height>>8),STBIW_UCHAR(height),(unsigned char)(width>>8),STBIW_UCHAR(width),
                                       3,1,(unsigned char)(subsample?0x22:0x11),0,2,0x11,1,3,0x11,1,0xFF,0xC4,0x01,0xA2,0 };
       s->func(s->context, (void*)head0, sizeof(head0));
-      s->func(s->context, (void*)YTable, sizeof(YTable));
+      s->func(s->context, (void*)y_table, sizeof(y_table));
       stbiw__putc(s, 1);
-      s->func(s->context, UVTable, sizeof(UVTable));
+      s->func(s->context, uv_table, sizeof(uv_table));
       s->func(s->context, (void*)head1, sizeof(head1));
       s->func(s->context, (void*)(std_dc_luminance_nrcodes+1), sizeof(std_dc_luminance_nrcodes)-1);
       s->func(s->context, (void*)std_dc_luminance_values, sizeof(std_dc_luminance_values));
@@ -1713,81 +1713,81 @@ static int stbi_write_jpg_core(stbi__write_context *s, int width, int height, in
 
    // Encode 8x8 macroblocks
    {
-      static const unsigned short fillBits[] = {0x7F, 7};
-      int DCY=0, DCU=0, DCV=0;
-      unsigned int bitBuf=0;
-      int bitCnt=0;
+      static const unsigned short fill_bits[] = {0x7F, 7};
+      int dcy=0, dcu=0, dcv=0;
+      unsigned int bit_buf=0;
+      int bit_cnt=0;
       // comp == 2 is grey+alpha (alpha is ignored)
-      int ofsG = comp > 2 ? 1 : 0, ofsB = comp > 2 ? 2 : 0;
-      const unsigned char *dataR = (const unsigned char *)data;
-      const unsigned char *dataG = dataR + ofsG;
-      const unsigned char *dataB = dataR + ofsB;
+      int ofs_g = comp > 2 ? 1 : 0, ofs_b = comp > 2 ? 2 : 0;
+      const unsigned char *data_r = (const unsigned char *)data;
+      const unsigned char *data_g = data_r + ofs_g;
+      const unsigned char *data_b = data_r + ofs_b;
       int x, y, pos;
       if(subsample) {
          for(y = 0; y < height; y += 16) {
             for(x = 0; x < width; x += 16) {
-               float Y[256], U[256], V[256];
+               float yy[256], u[256], v[256];
                for(row = y, pos = 0; row < y+16; ++row) {
                   // row >= height => use last input row
                   int clamped_row = (row < height) ? row : height - 1;
-                  ptrdiff_t base_p = (stbi__flip_vertically_on_write ? (height-1-clamped_row) : clamped_row)*stride_in_bytes;
+                  ptrdiff_t base_p = (g_stbi_flip_vertically_on_write ? (height-1-clamped_row) : clamped_row)*stride_in_bytes;
                   for(col = x; col < x+16; ++col, ++pos) {
                      // if col >= width => use pixel from last input column
                      ptrdiff_t p = base_p + ((col < width) ? col : (width-1))*comp;
-                     float r = dataR[p], g = dataG[p], b = dataB[p];
-                     Y[pos]= +0.29900f*r + 0.58700f*g + 0.11400f*b - 128;
-                     U[pos]= -0.16874f*r - 0.33126f*g + 0.50000f*b;
-                     V[pos]= +0.50000f*r - 0.41869f*g - 0.08131f*b;
+                     float r = data_r[p], g = data_g[p], b = data_b[p];
+                     yy[pos]= +0.29900f*r + 0.58700f*g + 0.11400f*b - 128;
+                     u[pos]= -0.16874f*r - 0.33126f*g + 0.50000f*b;
+                     v[pos]= +0.50000f*r - 0.41869f*g - 0.08131f*b;
                   }
                }
-               DCY = stbiw__jpg_processDU(s, &bitBuf, &bitCnt, Y+0,   16, fdtbl_Y, DCY, YDC_HT, YAC_HT);
-               DCY = stbiw__jpg_processDU(s, &bitBuf, &bitCnt, Y+8,   16, fdtbl_Y, DCY, YDC_HT, YAC_HT);
-               DCY = stbiw__jpg_processDU(s, &bitBuf, &bitCnt, Y+128, 16, fdtbl_Y, DCY, YDC_HT, YAC_HT);
-               DCY = stbiw__jpg_processDU(s, &bitBuf, &bitCnt, Y+136, 16, fdtbl_Y, DCY, YDC_HT, YAC_HT);
+               dcy = stbiw_jpg_process_du(s, &bit_buf, &bit_cnt, yy+0,   16, fdtbl_y, dcy, ydc_ht, yac_ht);
+               dcy = stbiw_jpg_process_du(s, &bit_buf, &bit_cnt, yy+8,   16, fdtbl_y, dcy, ydc_ht, yac_ht);
+               dcy = stbiw_jpg_process_du(s, &bit_buf, &bit_cnt, yy+128, 16, fdtbl_y, dcy, ydc_ht, yac_ht);
+               dcy = stbiw_jpg_process_du(s, &bit_buf, &bit_cnt, yy+136, 16, fdtbl_y, dcy, ydc_ht, yac_ht);
 
-               // subsample U,V
+               // subsample u,v
                {
-                  float subU[64], subV[64];
+                  float sub_u[64], sub_v[64];
                   int yy, xx;
                   for(yy = 0, pos = 0; yy < 8; ++yy) {
                      for(xx = 0; xx < 8; ++xx, ++pos) {
                         int j = yy*32+xx*2;
-                        subU[pos] = (U[j+0] + U[j+1] + U[j+16] + U[j+17]) * 0.25f;
-                        subV[pos] = (V[j+0] + V[j+1] + V[j+16] + V[j+17]) * 0.25f;
+                        sub_u[pos] = (u[j+0] + u[j+1] + u[j+16] + u[j+17]) * 0.25f;
+                        sub_v[pos] = (v[j+0] + v[j+1] + v[j+16] + v[j+17]) * 0.25f;
                      }
                   }
-                  DCU = stbiw__jpg_processDU(s, &bitBuf, &bitCnt, subU, 8, fdtbl_UV, DCU, UVDC_HT, UVAC_HT);
-                  DCV = stbiw__jpg_processDU(s, &bitBuf, &bitCnt, subV, 8, fdtbl_UV, DCV, UVDC_HT, UVAC_HT);
+                  dcu = stbiw_jpg_process_du(s, &bit_buf, &bit_cnt, sub_u, 8, fdtbl_uv, dcu, uvdc_ht, uvac_ht);
+                  dcv = stbiw_jpg_process_du(s, &bit_buf, &bit_cnt, sub_v, 8, fdtbl_uv, dcv, uvdc_ht, uvac_ht);
                }
             }
          }
       } else {
          for(y = 0; y < height; y += 8) {
             for(x = 0; x < width; x += 8) {
-               float Y[64], U[64], V[64];
+               float yy[64], u[64], v[64];
                for(row = y, pos = 0; row < y+8; ++row) {
                   // row >= height => use last input row
                   int clamped_row = (row < height) ? row : height - 1;
-                  ptrdiff_t base_p = (stbi__flip_vertically_on_write ? (height-1-clamped_row) : clamped_row)*stride_in_bytes;
+                  ptrdiff_t base_p = (g_stbi_flip_vertically_on_write ? (height-1-clamped_row) : clamped_row)*stride_in_bytes;
                   for(col = x; col < x+8; ++col, ++pos) {
                      // if col >= width => use pixel from last input column
                      ptrdiff_t p = base_p + ((col < width) ? col : (width-1))*comp;
-                     float r = dataR[p], g = dataG[p], b = dataB[p];
-                     Y[pos]= +0.29900f*r + 0.58700f*g + 0.11400f*b - 128;
-                     U[pos]= -0.16874f*r - 0.33126f*g + 0.50000f*b;
-                     V[pos]= +0.50000f*r - 0.41869f*g - 0.08131f*b;
+                     float r = data_r[p], g = data_g[p], b = data_b[p];
+                     yy[pos]= +0.29900f*r + 0.58700f*g + 0.11400f*b - 128;
+                     u[pos]= -0.16874f*r - 0.33126f*g + 0.50000f*b;
+                     v[pos]= +0.50000f*r - 0.41869f*g - 0.08131f*b;
                   }
                }
 
-               DCY = stbiw__jpg_processDU(s, &bitBuf, &bitCnt, Y, 8, fdtbl_Y,  DCY, YDC_HT, YAC_HT);
-               DCU = stbiw__jpg_processDU(s, &bitBuf, &bitCnt, U, 8, fdtbl_UV, DCU, UVDC_HT, UVAC_HT);
-               DCV = stbiw__jpg_processDU(s, &bitBuf, &bitCnt, V, 8, fdtbl_UV, DCV, UVDC_HT, UVAC_HT);
+               dcy = stbiw_jpg_process_du(s, &bit_buf, &bit_cnt, yy, 8, fdtbl_y,  dcy, ydc_ht, yac_ht);
+               dcu = stbiw_jpg_process_du(s, &bit_buf, &bit_cnt, u, 8, fdtbl_uv, dcu, uvdc_ht, uvac_ht);
+               dcv = stbiw_jpg_process_du(s, &bit_buf, &bit_cnt, v, 8, fdtbl_uv, dcv, uvdc_ht, uvac_ht);
             }
          }
       }
 
       // Do the bit alignment of the EOI marker
-      stbiw__jpg_writeBits(s, &bitBuf, &bitCnt, fillBits);
+      stbiw_jpg_write_bits(s, &bit_buf, &bit_cnt, fill_bits);
    }
 
    // EOI
@@ -1850,7 +1850,7 @@ STBIWDEF int stbi_write_jpg(char const *filename, int x, int y, int comp, const 
       1.09  (2018-02-11)
              fix typo in zlib quality API, improve STB_I_W_STATIC in C++
       1.08  (2018-01-29)
-             add stbi__flip_vertically_on_write, external zlib, zlib quality, choose PNG filter
+             add g_stbi_flip_vertically_on_write, external zlib, zlib quality, choose PNG filter
       1.07  (2017-07-24)
              doc fix
       1.06 (2017-07-23)

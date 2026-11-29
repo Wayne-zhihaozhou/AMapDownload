@@ -403,26 +403,26 @@ RECENT REVISION HISTORY:
 
 enum
 {
-   STBI_default = 0, // only used for desired_channels
+   stbi_default = 0, // only used for desired_channels
 
-   STBI_grey       = 1,
-   STBI_grey_alpha = 2,
-   STBI_rgb        = 3,
-   STBI_rgb_alpha  = 4
+   stbi_grey       = 1,
+   stbi_grey_alpha = 2,
+   stbi_rgb        = 3,
+   stbi_rgb_alpha  = 4
 };
 
 enum
 {
-   STBI_type_unsupported = 0, // image type
+   stbi_type_unsupported = 0, // image type
 
-   STBI_type_jpeg,
-   STBI_type_png,
-   STBI_type_gif,
-   STBI_type_bmp,
-   STBI_type_psd,
-   STBI_type_pnm,
-   STBI_type_hdr,
-   STBI_type_tga,
+   stbi_type_jpeg,
+   stbi_type_png,
+   stbi_type_gif,
+   stbi_type_bmp,
+   stbi_type_psd,
+   stbi_type_pnm,
+   stbi_type_hdr,
+   stbi_type_tga,
 };
 
 #include <stdlib.h>
@@ -535,7 +535,7 @@ STBIDEF void     stbi_image_free      (void *retval_from_stbi_load);
 // get image dimensions, components, etc without fully decoding (new api)
 typedef struct
 {
-   int type; // STBI_type_*; if this is STBI_type_unsupported (0), the other fields are meaningless
+   int type; // STBI_type_*; if this is stbi_type_unsupported (0), the other fields are meaningless
 
    int x;
    int y;
@@ -672,12 +672,12 @@ STBIDEF int   stbi_zlib_decode_noheader_buffer(char *obuffer, int olen, const ch
 
 #ifndef _MSC_VER
    #ifdef __cplusplus
-   #define stbi_inline inline
+   #define STBI_INLINE inline
    #else
-   #define stbi_inline
+   #define STBI_INLINE
    #endif
 #else
-   #define stbi_inline __forceinline
+   #define STBI_INLINE __forceinline
 #endif
 
 #ifndef STBI_NO_THREAD_LOCALS
@@ -721,9 +721,9 @@ typedef unsigned char validate_uint32[sizeof(stbi__uint32)==4 ? 1 : -1];
 #endif
 
 #ifdef _MSC_VER
-   #define stbi_lrot(x,y)  _lrotl(x,y)
+   #define STBI_LROT(x,y)  _lrotl(x,y)
 #else
-   #define stbi_lrot(x,y)  (((x) << (y)) | ((x) >> (-(y) & 31)))
+   #define STBI_LROT(x,y)  (((x) << (y)) | ((x) >> (-(y) & 31)))
 #endif
 
 #if defined(STBI_MALLOC) && defined(STBI_FREE) && (defined(STBI_REALLOC) || defined(STBI_REALLOC_SIZED))
@@ -936,7 +936,7 @@ static int stbi__stdio_eof(void *user)
    return feof((FILE*) user) || ferror((FILE *) user);
 }
 
-static stbi_io_callbacks stbi__stdio_callbacks =
+static stbi_io_callbacks g_stbi_stdio_callbacks =
 {
    stbi__stdio_read,
    stbi__stdio_skip,
@@ -945,7 +945,7 @@ static stbi_io_callbacks stbi__stdio_callbacks =
 
 static void stbi__start_file(stbi__context *s, FILE *f)
 {
-   stbi__start_callbacks(s, &stbi__stdio_callbacks, (void *) f);
+   stbi__start_callbacks(s, &g_stbi_stdio_callbacks, (void *) f);
 }
 
 #endif // !STBI_NO_STDIO
@@ -961,8 +961,8 @@ static void stbi__rewind(stbi__context *s)
 
 enum
 {
-   STBI_ORDER_RGB,
-   STBI_ORDER_BGR
+   stbi_order_rgb,
+   stbi_order_bgr
 };
 
 typedef struct
@@ -1028,17 +1028,17 @@ static
 #ifdef STBI_THREAD_LOCAL
 STBI_THREAD_LOCAL
 #endif
-const char *stbi__g_failure_reason;
+const char *g_stbi_g_failure_reason;
 
 STBIDEF const char *stbi_failure_reason(void)
 {
-   return stbi__g_failure_reason;
+   return g_stbi_g_failure_reason;
 }
 
 #ifndef STBI_NO_FAILURE_STRINGS
 static int stbi__err(const char *str)
 {
-   stbi__g_failure_reason = str;
+   g_stbi_g_failure_reason = str;
    return 0;
 }
 #endif
@@ -1147,8 +1147,8 @@ static int stbi__mul2shorts_valid(int a, int b)
 #endif
 
 // stbi__err - error
-// stbi__errpf - error returning pointer to float
-// stbi__errpuc - error returning pointer to unsigned char
+// STBI_ERRPF - error returning pointer to float
+// STBI_ERRPUC - error returning pointer to unsigned char
 
 #ifdef STBI_NO_FAILURE_STRINGS
    #define stbi__err(x,y)  0
@@ -1158,8 +1158,8 @@ static int stbi__mul2shorts_valid(int a, int b)
    #define stbi__err(x,y)  stbi__err(x)
 #endif
 
-#define stbi__errpf(x,y)   ((float *)(size_t) (stbi__err(x,y)?NULL:NULL))
-#define stbi__errpuc(x,y)  ((unsigned char *)(size_t) (stbi__err(x,y)?NULL:NULL))
+#define STBI_ERRPF(x,y)   ((float *)(size_t) (stbi__err(x,y)?NULL:NULL))
+#define STBI_ERRPUC(x,y)  ((unsigned char *)(size_t) (stbi__err(x,y)?NULL:NULL))
 
 STBIDEF void stbi_image_free(void *retval_from_stbi_load)
 {
@@ -1182,7 +1182,7 @@ STBIDEF void stbi_set_flip_vertically_on_load(int flag_true_if_should_flip)
 }
 
 #ifndef STBI_THREAD_LOCAL
-#define stbi__vertically_flip_on_load  stbi__vertically_flip_on_load_global
+#define STBI_VERTICALLY_FLIP_ON_LOAD  stbi__vertically_flip_on_load_global
 #else
 static STBI_THREAD_LOCAL int stbi__vertically_flip_on_load_local, stbi__vertically_flip_on_load_set;
 
@@ -1192,7 +1192,7 @@ STBIDEF void stbi_set_flip_vertically_on_load_thread(int flag_true_if_should_fli
    stbi__vertically_flip_on_load_set = 1;
 }
 
-#define stbi__vertically_flip_on_load  (stbi__vertically_flip_on_load_set       \
+#define STBI_VERTICALLY_FLIP_ON_LOAD  (stbi__vertically_flip_on_load_set       \
                                          ? stbi__vertically_flip_on_load_local  \
                                          : stbi__vertically_flip_on_load_global)
 #endif // STBI_THREAD_LOCAL
@@ -1201,10 +1201,10 @@ static void *stbi__load_main(stbi__context *s, int *x, int *y, int *comp, int re
 {
    memset(ri, 0, sizeof(*ri)); // make sure it's initialized if we add new fields
    ri->bits_per_channel = 8; // default is 8 so most paths don't have to be changed
-   ri->channel_order = STBI_ORDER_RGB; // all current input & output are this, but this is here so we can add BGR order
+   ri->channel_order = stbi_order_rgb; // all current input & output are this, but this is here so we can add BGR order
    ri->num_channels = 0;
 
-   if (req_comp < 0 || req_comp > 4) return stbi__errpuc("bad req_comp", "Invalid value for required components");
+   if (req_comp < 0 || req_comp > 4) return STBI_ERRPUC("bad req_comp", "Invalid value for required components");
 
    // test the formats with a very explicit header first (at least a FOURCC
    // or distinctive magic number first)
@@ -1246,7 +1246,7 @@ static void *stbi__load_main(stbi__context *s, int *x, int *y, int *comp, int re
       return stbi__tga_load(s,x,y,comp,req_comp, ri);
    #endif
 
-   return stbi__errpuc("unknown image type", "Image not of any known type, or corrupt");
+   return STBI_ERRPUC("unknown image type", "Image not of any known type, or corrupt");
 }
 
 static stbi_uc *stbi__convert_16_to_8(stbi__uint16 *orig, int w, int h, int channels)
@@ -1254,13 +1254,13 @@ static stbi_uc *stbi__convert_16_to_8(stbi__uint16 *orig, int w, int h, int chan
    int i, img_len;
    stbi_uc *reduced;
 
-   if (!stbi__mad3sizes_valid(w, h, channels, 0)) return stbi__errpuc("too large", "Image too large to convert");
+   if (!stbi__mad3sizes_valid(w, h, channels, 0)) return STBI_ERRPUC("too large", "Image too large to convert");
 
    img_len = w * h * channels;
    reduced = (stbi_uc *) stbi__malloc(img_len);
    if (reduced == NULL) {
        STBI_FREE(orig);
-       return stbi__errpuc("outofmem", "Out of memory");
+       return STBI_ERRPUC("outofmem", "Out of memory");
    }
 
    for (i = 0; i < img_len; ++i)
@@ -1275,13 +1275,13 @@ static stbi__uint16 *stbi__convert_8_to_16(stbi_uc *orig, int w, int h, int chan
    int i, img_len;
    stbi__uint16 *enlarged;
 
-   if (!stbi__mad4sizes_valid(w, h, channels, 2, 0)) return (stbi__uint16 *) stbi__errpuc("too large", "Image too large to convert");
+   if (!stbi__mad4sizes_valid(w, h, channels, 2, 0)) return (stbi__uint16 *) STBI_ERRPUC("too large", "Image too large to convert");
 
    img_len = w * h * channels;
    enlarged = (stbi__uint16 *) stbi__malloc(img_len*2);
    if (enlarged == NULL) {
        STBI_FREE(orig);
-       return (stbi__uint16 *) stbi__errpuc("outofmem", "Out of memory");
+       return (stbi__uint16 *) STBI_ERRPUC("outofmem", "Out of memory");
    }
 
    for (i = 0; i < img_len; ++i)
@@ -1333,7 +1333,7 @@ static unsigned char *stbi__load_and_postprocess_8bit(stbi__context *s, int *x, 
 
    // @TODO: move stbi__convert_format to here
 
-   if (stbi__vertically_flip_on_load) {
+   if (STBI_VERTICALLY_FLIP_ON_LOAD) {
       int channels = req_comp ? req_comp : *comp;
       stbi__vertical_flip(result, *x, *y, channels * sizeof(stbi_uc));
    }
@@ -1358,9 +1358,9 @@ static stbi__uint16 *stbi__load_and_postprocess_16bit(stbi__context *s, int *x, 
    }
 
    // @TODO: move stbi__convert_format16 to here
-   // @TODO: special case RGB-to-Y (and RGBA-to-YA) for 8-bit-to-16-bit case to keep more precision
+   // @TODO: special case RGB-to-yy (and RGBA-to-YA) for 8-bit-to-16-bit case to keep more precision
 
-   if (stbi__vertically_flip_on_load) {
+   if (STBI_VERTICALLY_FLIP_ON_LOAD) {
       int channels = req_comp ? req_comp : *comp;
       stbi__vertical_flip(result, *x, *y, channels * sizeof(stbi__uint16));
    }
@@ -1371,7 +1371,7 @@ static stbi__uint16 *stbi__load_and_postprocess_16bit(stbi__context *s, int *x, 
 #if !defined(STBI_NO_HDR) && !defined(STBI_NO_LINEAR)
 static void stbi__float_postprocess(float *result, int *x, int *y, int *comp, int req_comp)
 {
-   if (stbi__vertically_flip_on_load && result != NULL) {
+   if (STBI_VERTICALLY_FLIP_ON_LOAD && result != NULL) {
       int channels = req_comp ? req_comp : *comp;
       stbi__vertical_flip(result, *x, *y, channels * sizeof(float));
    }
@@ -1425,7 +1425,7 @@ STBIDEF stbi_uc *stbi_load(char const *filename, int *x, int *y, int *comp, int 
 {
    FILE *f = stbi__fopen(filename, "rb");
    unsigned char *result;
-   if (!f) return stbi__errpuc("can't fopen", "Unable to open file");
+   if (!f) return STBI_ERRPUC("can't fopen", "Unable to open file");
    result = stbi_load_from_file(f,x,y,comp,req_comp);
    fclose(f);
    return result;
@@ -1455,7 +1455,7 @@ STBIDEF stbi_us *stbi_load_16(char const *filename, int *x, int *y, int *comp, i
 {
    FILE *f = stbi__fopen(filename, "rb");
    stbi__uint16 *result;
-   if (!f) return (stbi_us *) stbi__errpuc("can't fopen", "Unable to open file");
+   if (!f) return (stbi_us *) STBI_ERRPUC("can't fopen", "Unable to open file");
    result = stbi_load_from_file_16(f,x,y,comp,req_comp);
    fclose(f);
    return result;
@@ -1505,7 +1505,7 @@ STBIDEF stbi_uc *stbi_load_gif_from_memory(stbi_uc const *buffer, int len, int *
    stbi__start_mem(&s,buffer,len);
 
    if (req_comp < 0 || req_comp > 4)
-      return stbi__errpuc("bad req_comp", "Invalid number of required components");
+      return STBI_ERRPUC("bad req_comp", "Invalid number of required components");
 
    return (unsigned char*) stbi__load_gif_main(&s, delays, x, y, z, comp, req_comp);
 }
@@ -1527,7 +1527,7 @@ static float *stbi__loadf_main(stbi__context *s, int *x, int *y, int *comp, int 
    data = stbi__load_and_postprocess_8bit(s, x, y, comp, req_comp);
    if (data)
       return stbi__ldr_to_hdr(data, *x, *y, req_comp ? req_comp : *comp);
-   return stbi__errpf("unknown image type", "Image not of any known type, or corrupt");
+   return STBI_ERRPF("unknown image type", "Image not of any known type, or corrupt");
 }
 
 STBIDEF float *stbi_loadf_from_memory(stbi_uc const *buffer, int len, int *x, int *y, int *comp, int req_comp)
@@ -1552,7 +1552,7 @@ STBIDEF float *stbi_loadf(char const *filename, int *x, int *y, int *comp, int r
 {
    float *result;
    FILE *f = stbi__fopen(filename, "rb");
-   if (!f) return stbi__errpf("can't fopen", "Unable to open file");
+   if (!f) return STBI_ERRPF("can't fopen", "Unable to open file");
    result = stbi_loadf_from_file(f,x,y,comp,req_comp);
    fclose(f);
    return result;
@@ -1633,16 +1633,16 @@ STBIDEF int      stbi_is_hdr_from_callbacks(stbi_io_callbacks const *clbk, void 
 }
 
 #ifndef STBI_NO_LINEAR
-static float stbi__l2h_gamma=2.2f, stbi__l2h_scale=1.0f;
+static float g_stbi_l2h_gamma=2.2f, g_stbi_l2h_scale=1.0f;
 
-STBIDEF void   stbi_ldr_to_hdr_gamma(float gamma) { stbi__l2h_gamma = gamma; }
-STBIDEF void   stbi_ldr_to_hdr_scale(float scale) { stbi__l2h_scale = scale; }
+STBIDEF void   stbi_ldr_to_hdr_gamma(float gamma) { g_stbi_l2h_gamma = gamma; }
+STBIDEF void   stbi_ldr_to_hdr_scale(float scale) { g_stbi_l2h_scale = scale; }
 #endif
 
-static float stbi__h2l_gamma_i=1.0f/2.2f, stbi__h2l_scale_i=1.0f;
+static float g_stbi_h2l_gamma_i=1.0f/2.2f, g_stbi_h2l_scale_i=1.0f;
 
-STBIDEF void   stbi_hdr_to_ldr_gamma(float gamma) { stbi__h2l_gamma_i = 1/gamma; }
-STBIDEF void   stbi_hdr_to_ldr_scale(float scale) { stbi__h2l_scale_i = 1/scale; }
+STBIDEF void   stbi_hdr_to_ldr_gamma(float gamma) { g_stbi_h2l_gamma_i = 1/gamma; }
+STBIDEF void   stbi_hdr_to_ldr_scale(float scale) { g_stbi_h2l_scale_i = 1/scale; }
 
 
 //////////////////////////////////////////////////////////////////////////////
@@ -1652,9 +1652,9 @@ STBIDEF void   stbi_hdr_to_ldr_scale(float scale) { stbi__h2l_scale_i = 1/scale;
 
 enum
 {
-   STBI__SCAN_load=0,
-   STBI__SCAN_type,
-   STBI__SCAN_header
+   stbi_scan_load=0,
+   stbi_scan_type,
+   stbi_scan_header
 };
 
 static void stbi__refill_buffer(stbi__context *s)
@@ -1674,7 +1674,7 @@ static void stbi__refill_buffer(stbi__context *s)
    }
 }
 
-stbi_inline static stbi_uc stbi__get8(stbi__context *s)
+STBI_INLINE static stbi_uc stbi__get8(stbi__context *s)
 {
    if (s->img_buffer < s->img_buffer_end)
       return *s->img_buffer++;
@@ -1688,7 +1688,7 @@ stbi_inline static stbi_uc stbi__get8(stbi__context *s)
 #if defined(STBI_NO_JPEG) && defined(STBI_NO_HDR) && defined(STBI_NO_PNM)
 // nothing
 #else
-stbi_inline static int stbi__at_eof(stbi__context *s)
+STBI_INLINE static int stbi__at_eof(stbi__context *s)
 {
    if (s->io.read) {
       if (!(s->io.eof)(s->io_user_data)) return 0;
@@ -1827,7 +1827,7 @@ static unsigned char *stbi__convert_format(unsigned char *data, int img_n, int r
    good = (unsigned char *) stbi__malloc_mad3(req_comp, x, y, 0);
    if (good == NULL) {
       STBI_FREE(data);
-      return stbi__errpuc("outofmem", "Out of memory");
+      return STBI_ERRPUC("outofmem", "Out of memory");
    }
 
    for (j=0; j < (int) y; ++j) {
@@ -1851,7 +1851,7 @@ static unsigned char *stbi__convert_format(unsigned char *data, int img_n, int r
          STBI__CASE(4,1) { dest[0]=stbi__compute_y(src[0],src[1],src[2]);                   } break;
          STBI__CASE(4,2) { dest[0]=stbi__compute_y(src[0],src[1],src[2]); dest[1] = src[3]; } break;
          STBI__CASE(4,3) { dest[0]=src[0];dest[1]=src[1];dest[2]=src[2];                    } break;
-         default: STBI_ASSERT(0); STBI_FREE(data); STBI_FREE(good); return stbi__errpuc("unsupported", "Unsupported format conversion");
+         default: STBI_ASSERT(0); STBI_FREE(data); STBI_FREE(good); return STBI_ERRPUC("unsupported", "Unsupported format conversion");
       }
       #undef STBI__CASE
    }
@@ -1884,7 +1884,7 @@ static stbi__uint16 *stbi__convert_format16(stbi__uint16 *data, int img_n, int r
    good = (stbi__uint16 *) stbi__malloc_mad4(req_comp, x, y, 2, 0);
    if (good == NULL) {
       STBI_FREE(data);
-      return (stbi__uint16 *) stbi__errpuc("outofmem", "Out of memory");
+      return (stbi__uint16 *) STBI_ERRPUC("outofmem", "Out of memory");
    }
 
    for (j=0; j < (int) y; ++j) {
@@ -1908,7 +1908,7 @@ static stbi__uint16 *stbi__convert_format16(stbi__uint16 *data, int img_n, int r
          STBI__CASE(4,1) { dest[0]=stbi__compute_y_16(src[0],src[1],src[2]);                   } break;
          STBI__CASE(4,2) { dest[0]=stbi__compute_y_16(src[0],src[1],src[2]); dest[1] = src[3]; } break;
          STBI__CASE(4,3) { dest[0]=src[0];dest[1]=src[1];dest[2]=src[2];                       } break;
-         default: STBI_ASSERT(0); STBI_FREE(data); STBI_FREE(good); return (stbi__uint16*) stbi__errpuc("unsupported", "Unsupported format conversion");
+         default: STBI_ASSERT(0); STBI_FREE(data); STBI_FREE(good); return (stbi__uint16*) STBI_ERRPUC("unsupported", "Unsupported format conversion");
       }
       #undef STBI__CASE
    }
@@ -1926,10 +1926,10 @@ static float   *stbi__ldr_to_hdr(stbi_uc *data, int x, int y, int comp)
    float gamma_lut[256];
    if (!data) return NULL;
    output = (float *) stbi__malloc_mad4(x, y, comp, sizeof(float), 0);
-   if (output == NULL) { STBI_FREE(data); return stbi__errpf("outofmem", "Out of memory"); }
+   if (output == NULL) { STBI_FREE(data); return STBI_ERRPF("outofmem", "Out of memory"); }
    // use a LUT for gamma since there's only 256 possible inputs
    for (i=0; i < 256; ++i) {
-      gamma_lut[i] = (float) (pow(i/255.0f, stbi__l2h_gamma) * stbi__l2h_scale);
+      gamma_lut[i] = (float) (pow(i/255.0f, g_stbi_l2h_gamma) * g_stbi_l2h_scale);
    }
    // compute number of non-alpha components
    if (comp & 1) n = comp; else n = comp-1;
@@ -1949,28 +1949,28 @@ static float   *stbi__ldr_to_hdr(stbi_uc *data, int x, int y, int comp)
 #endif
 
 #ifndef STBI_NO_HDR
-#define stbi__float2int(x)   ((int) (x))
+#define STBI_FLOAT2INT(x)   ((int) (x))
 static stbi_uc *stbi__hdr_to_ldr(float   *data, int x, int y, int comp)
 {
    int i,k,n;
    stbi_uc *output;
    if (!data) return NULL;
    output = (stbi_uc *) stbi__malloc_mad3(x, y, comp, 0);
-   if (output == NULL) { STBI_FREE(data); return stbi__errpuc("outofmem", "Out of memory"); }
+   if (output == NULL) { STBI_FREE(data); return STBI_ERRPUC("outofmem", "Out of memory"); }
    // compute number of non-alpha components
    if (comp & 1) n = comp; else n = comp-1;
    for (i=0; i < x*y; ++i) {
       for (k=0; k < n; ++k) {
-         float z = (float) pow(data[i*comp+k]*stbi__h2l_scale_i, stbi__h2l_gamma_i) * 255 + 0.5f;
+         float z = (float) pow(data[i*comp+k]*g_stbi_h2l_scale_i, g_stbi_h2l_gamma_i) * 255 + 0.5f;
          if (z < 0) z = 0;
          if (z > 255) z = 255;
-         output[i*comp + k] = (stbi_uc) stbi__float2int(z);
+         output[i*comp + k] = (stbi_uc) STBI_FLOAT2INT(z);
       }
       if (k < comp) {
          float z = data[i*comp+k] * 255 + 0.5f;
          if (z < 0) z = 0;
          if (z > 255) z = 255;
-         output[i*comp + k] = (stbi_uc) stbi__float2int(z);
+         output[i*comp + k] = (stbi_uc) STBI_FLOAT2INT(z);
       }
    }
    STBI_FREE(data);
@@ -2065,7 +2065,7 @@ typedef struct
 
 // kernels
    void (*idct_block_kernel)(stbi_uc *out, int out_stride, short data[64]);
-   void (*YCbCr_to_RGB_kernel)(stbi_uc *out, const stbi_uc *y, const stbi_uc *pcb, const stbi_uc *pcr, int count, int step);
+   void (*y_cb_cr_to_rgb_kernel)(stbi_uc *out, const stbi_uc *y, const stbi_uc *pcb, const stbi_uc *pcr, int count, int step);
    stbi_uc *(*resample_row_hv_2_kernel)(stbi_uc *out, stbi_uc *in_near, stbi_uc *in_far, int w, int hs);
 } stbi__jpeg;
 
@@ -2163,7 +2163,7 @@ static void stbi__grow_buffer_unsafe(stbi__jpeg *j)
 static const stbi__uint32 stbi__bmask[17]={0,1,3,7,15,31,63,127,255,511,1023,2047,4095,8191,16383,32767,65535};
 
 // decode a jpeg huffman value from the bitstream
-stbi_inline static int stbi__jpeg_huff_decode(stbi__jpeg *j, stbi__huffman *h)
+STBI_INLINE static int stbi__jpeg_huff_decode(stbi__jpeg *j, stbi__huffman *h)
 {
    unsigned int temp;
    int c,k;
@@ -2219,7 +2219,7 @@ static const int stbi__jbias[16] = {0,-1,-3,-7,-15,-31,-63,-127,-255,-511,-1023,
 
 // combined JPEG 'receive' and JPEG 'extend', since baseline
 // always extends everything it receives.
-stbi_inline static int stbi__extend_receive(stbi__jpeg *j, int n)
+STBI_INLINE static int stbi__extend_receive(stbi__jpeg *j, int n)
 {
    unsigned int k;
    int sgn;
@@ -2227,7 +2227,7 @@ stbi_inline static int stbi__extend_receive(stbi__jpeg *j, int n)
    if (j->code_bits < n) return 0; // ran out of bits from stream, return 0s intead of continuing
 
    sgn = j->code_buffer >> 31; // sign bit always in MSB; 0 if MSB clear (positive), 1 if MSB set (negative)
-   k = stbi_lrot(j->code_buffer, n);
+   k = STBI_LROT(j->code_buffer, n);
    j->code_buffer = k & ~stbi__bmask[n];
    k &= stbi__bmask[n];
    j->code_bits -= n;
@@ -2235,19 +2235,19 @@ stbi_inline static int stbi__extend_receive(stbi__jpeg *j, int n)
 }
 
 // get some unsigned bits
-stbi_inline static int stbi__jpeg_get_bits(stbi__jpeg *j, int n)
+STBI_INLINE static int stbi__jpeg_get_bits(stbi__jpeg *j, int n)
 {
    unsigned int k;
    if (j->code_bits < n) stbi__grow_buffer_unsafe(j);
    if (j->code_bits < n) return 0; // ran out of bits from stream, return 0s intead of continuing
-   k = stbi_lrot(j->code_buffer, n);
+   k = STBI_LROT(j->code_buffer, n);
    j->code_buffer = k & ~stbi__bmask[n];
    k &= stbi__bmask[n];
    j->code_bits -= n;
    return k;
 }
 
-stbi_inline static int stbi__jpeg_get_bit(stbi__jpeg *j)
+STBI_INLINE static int stbi__jpeg_get_bit(stbi__jpeg *j)
 {
    unsigned int k;
    if (j->code_bits < 1) stbi__grow_buffer_unsafe(j);
@@ -2340,7 +2340,7 @@ static int stbi__jpeg_decode_block_prog_dc(stbi__jpeg *j, short data[64], stbi__
    if (j->code_bits < 16) stbi__grow_buffer_unsafe(j);
 
    if (j->succ_high == 0) {
-      // first scan for DC coefficient, must be first
+      // first scan for dc coefficient, must be first
       t = stbi__jpeg_huff_decode(j, hdc);
       if (t < 0 || t > 15) return stbi__err("can't merge dc and ac", "Corrupt JPEG");
       diff = t ? stbi__extend_receive(j, t) : 0;
@@ -2351,7 +2351,7 @@ static int stbi__jpeg_decode_block_prog_dc(stbi__jpeg *j, short data[64], stbi__
       if (!stbi__mul2shorts_valid(dc, 1 << j->succ_low)) return stbi__err("can't merge dc and ac", "Corrupt JPEG");
       data[0] = (short) (dc * (1 << j->succ_low));
    } else {
-      // refinement scan for DC coefficient
+      // refinement scan for dc coefficient
       if (stbi__jpeg_get_bit(j))
          data[0] += (short) (1 << j->succ_low);
    }
@@ -2481,7 +2481,7 @@ static int stbi__jpeg_decode_block_prog_ac(stbi__jpeg *j, short data[64], stbi__
 }
 
 // take a -128..127 value and stbi__clamp it and convert to 0..255
-stbi_inline static stbi_uc stbi__clamp(int x)
+STBI_INLINE static stbi_uc stbi__clamp(int x)
 {
    // trick to use a single test to catch both cases
    if ((unsigned int) x > 255) {
@@ -2602,7 +2602,7 @@ static void stbi__idct_simd(stbi_uc *out, int out_stride, short data[64])
    __m128i tmp;
 
    // dot product constant: even elems=x, odd elems=y
-   #define dct_const(x,y)  _mm_setr_epi16((x),(y),(x),(y),(x),(y),(x),(y))
+   #define DCT_CONST(x,y)  _mm_setr_epi16((x),(y),(x),(y),(x),(y),(x),(y))
 
    // out(0) = c0[even]*x + c0[odd]*y   (c0, x, y 16-bit, out 32-bit)
    // out(1) = c1[even]*x + c1[odd]*y
@@ -2641,18 +2641,18 @@ static void stbi__idct_simd(stbi_uc *out, int out_stride, short data[64])
       }
 
    // 8-bit interleave step (for transposes)
-   #define dct_interleave8(a, b) \
+   #define DCT_INTERLEAVE8(a, b) \
       tmp = a; \
       a = _mm_unpacklo_epi8(a, b); \
       b = _mm_unpackhi_epi8(tmp, b)
 
    // 16-bit interleave step (for transposes)
-   #define dct_interleave16(a, b) \
+   #define DCT_INTERLEAVE16(a, b) \
       tmp = a; \
       a = _mm_unpacklo_epi16(a, b); \
       b = _mm_unpackhi_epi16(tmp, b)
 
-   #define dct_pass(bias,shift) \
+   #define DCT_PASS(bias,shift) \
       { \
          /* even part */ \
          dct_rot(t2e,t3e, row2,row6, rot0_0,rot0_1); \
@@ -2680,14 +2680,14 @@ static void stbi__idct_simd(stbi_uc *out, int out_stride, short data[64])
          dct_bfly32o(row3,row4, x3,x4,bias,shift); \
       }
 
-   __m128i rot0_0 = dct_const(stbi__f2f(0.5411961f), stbi__f2f(0.5411961f) + stbi__f2f(-1.847759065f));
-   __m128i rot0_1 = dct_const(stbi__f2f(0.5411961f) + stbi__f2f( 0.765366865f), stbi__f2f(0.5411961f));
-   __m128i rot1_0 = dct_const(stbi__f2f(1.175875602f) + stbi__f2f(-0.899976223f), stbi__f2f(1.175875602f));
-   __m128i rot1_1 = dct_const(stbi__f2f(1.175875602f), stbi__f2f(1.175875602f) + stbi__f2f(-2.562915447f));
-   __m128i rot2_0 = dct_const(stbi__f2f(-1.961570560f) + stbi__f2f( 0.298631336f), stbi__f2f(-1.961570560f));
-   __m128i rot2_1 = dct_const(stbi__f2f(-1.961570560f), stbi__f2f(-1.961570560f) + stbi__f2f( 3.072711026f));
-   __m128i rot3_0 = dct_const(stbi__f2f(-0.390180644f) + stbi__f2f( 2.053119869f), stbi__f2f(-0.390180644f));
-   __m128i rot3_1 = dct_const(stbi__f2f(-0.390180644f), stbi__f2f(-0.390180644f) + stbi__f2f( 1.501321110f));
+   __m128i rot0_0 = DCT_CONST(stbi__f2f(0.5411961f), stbi__f2f(0.5411961f) + stbi__f2f(-1.847759065f));
+   __m128i rot0_1 = DCT_CONST(stbi__f2f(0.5411961f) + stbi__f2f( 0.765366865f), stbi__f2f(0.5411961f));
+   __m128i rot1_0 = DCT_CONST(stbi__f2f(1.175875602f) + stbi__f2f(-0.899976223f), stbi__f2f(1.175875602f));
+   __m128i rot1_1 = DCT_CONST(stbi__f2f(1.175875602f), stbi__f2f(1.175875602f) + stbi__f2f(-2.562915447f));
+   __m128i rot2_0 = DCT_CONST(stbi__f2f(-1.961570560f) + stbi__f2f( 0.298631336f), stbi__f2f(-1.961570560f));
+   __m128i rot2_1 = DCT_CONST(stbi__f2f(-1.961570560f), stbi__f2f(-1.961570560f) + stbi__f2f( 3.072711026f));
+   __m128i rot3_0 = DCT_CONST(stbi__f2f(-0.390180644f) + stbi__f2f( 2.053119869f), stbi__f2f(-0.390180644f));
+   __m128i rot3_1 = DCT_CONST(stbi__f2f(-0.390180644f), stbi__f2f(-0.390180644f) + stbi__f2f( 1.501321110f));
 
    // rounding biases in column/row passes, see stbi__idct_block for explanation.
    __m128i bias_0 = _mm_set1_epi32(512);
@@ -2704,30 +2704,30 @@ static void stbi__idct_simd(stbi_uc *out, int out_stride, short data[64])
    row7 = _mm_load_si128((const __m128i *) (data + 7*8));
 
    // column pass
-   dct_pass(bias_0, 10);
+   DCT_PASS(bias_0, 10);
 
    {
       // 16bit 8x8 transpose pass 1
-      dct_interleave16(row0, row4);
-      dct_interleave16(row1, row5);
-      dct_interleave16(row2, row6);
-      dct_interleave16(row3, row7);
+      DCT_INTERLEAVE16(row0, row4);
+      DCT_INTERLEAVE16(row1, row5);
+      DCT_INTERLEAVE16(row2, row6);
+      DCT_INTERLEAVE16(row3, row7);
 
       // transpose pass 2
-      dct_interleave16(row0, row2);
-      dct_interleave16(row1, row3);
-      dct_interleave16(row4, row6);
-      dct_interleave16(row5, row7);
+      DCT_INTERLEAVE16(row0, row2);
+      DCT_INTERLEAVE16(row1, row3);
+      DCT_INTERLEAVE16(row4, row6);
+      DCT_INTERLEAVE16(row5, row7);
 
       // transpose pass 3
-      dct_interleave16(row0, row1);
-      dct_interleave16(row2, row3);
-      dct_interleave16(row4, row5);
-      dct_interleave16(row6, row7);
+      DCT_INTERLEAVE16(row0, row1);
+      DCT_INTERLEAVE16(row2, row3);
+      DCT_INTERLEAVE16(row4, row5);
+      DCT_INTERLEAVE16(row6, row7);
    }
 
    // row pass
-   dct_pass(bias_1, 17);
+   DCT_PASS(bias_1, 17);
 
    {
       // pack
@@ -2737,16 +2737,16 @@ static void stbi__idct_simd(stbi_uc *out, int out_stride, short data[64])
       __m128i p3 = _mm_packus_epi16(row6, row7);
 
       // 8bit 8x8 transpose pass 1
-      dct_interleave8(p0, p2); // a0e0a1e1...
-      dct_interleave8(p1, p3); // c0g0c1g1...
+      DCT_INTERLEAVE8(p0, p2); // a0e0a1e1...
+      DCT_INTERLEAVE8(p1, p3); // c0g0c1g1...
 
       // transpose pass 2
-      dct_interleave8(p0, p1); // a0c0e0g0...
-      dct_interleave8(p2, p3); // b0d0f0h0...
+      DCT_INTERLEAVE8(p0, p1); // a0c0e0g0...
+      DCT_INTERLEAVE8(p2, p3); // b0d0f0h0...
 
       // transpose pass 3
-      dct_interleave8(p0, p2); // a0b0c0d0...
-      dct_interleave8(p1, p3); // a4b4c4d4...
+      DCT_INTERLEAVE8(p0, p2); // a0b0c0d0...
+      DCT_INTERLEAVE8(p1, p3); // a4b4c4d4...
 
       // store
       _mm_storel_epi64((__m128i *) out, p0); out += out_stride;
@@ -2759,15 +2759,15 @@ static void stbi__idct_simd(stbi_uc *out, int out_stride, short data[64])
       _mm_storel_epi64((__m128i *) out, _mm_shuffle_epi32(p3, 0x4e));
    }
 
-#undef dct_const
+#undef DCT_CONST
 #undef dct_rot
 #undef dct_widen
 #undef dct_wadd
 #undef dct_wsub
 #undef dct_bfly32o
-#undef dct_interleave8
-#undef dct_interleave16
-#undef dct_pass
+#undef DCT_INTERLEAVE8
+#undef DCT_INTERLEAVE16
+#undef DCT_PASS
 }
 
 #endif // STBI__SSE2
@@ -2824,7 +2824,7 @@ static void stbi__idct_simd(stbi_uc *out, int out_stride, short data[64])
       out1 = vcombine_s16(shiftop(dif_l, s), shiftop(dif_h, s)); \
    }
 
-#define dct_pass(shiftop, shift) \
+#define DCT_PASS(shiftop, shift) \
    { \
       /* even part */ \
       int16x8_t sum26 = vaddq_s16(row2, row6); \
@@ -2874,11 +2874,11 @@ static void stbi__idct_simd(stbi_uc *out, int out_stride, short data[64])
    row6 = vld1q_s16(data + 6*8);
    row7 = vld1q_s16(data + 7*8);
 
-   // add DC bias
+   // add dc bias
    row0 = vaddq_s16(row0, vsetq_lane_s16(1024, vdupq_n_s16(0), 0));
 
    // column pass
-   dct_pass(vrshrn_n_s32, 10);
+   DCT_PASS(vrshrn_n_s32, 10);
 
    // 16bit 8x8 transpose
    {
@@ -2915,7 +2915,7 @@ static void stbi__idct_simd(stbi_uc *out, int out_stride, short data[64])
    // vrshrn_n_s32 only supports shifts up to 16, we need
    // 17. so do a non-rounding shift of 16 first then follow
    // up with a rounding shift by 1.
-   dct_pass(vshrn_n_s32, 16);
+   DCT_PASS(vshrn_n_s32, 16);
 
    {
       // pack and round
@@ -2975,21 +2975,21 @@ static void stbi__idct_simd(stbi_uc *out, int out_stride, short data[64])
 #undef dct_wadd
 #undef dct_wsub
 #undef dct_bfly32o
-#undef dct_pass
+#undef DCT_PASS
 }
 
 #endif // STBI_NEON
 
-#define STBI__MARKER_none  0xff
+#define STBI_MARKER_NONE  0xff
 // if there's a pending marker from the entropy stream, return that
 // otherwise, fetch from the stream and get a marker. if there's no
 // marker, return 0xff, which is never a valid marker value
 static stbi_uc stbi__get_marker(stbi__jpeg *j)
 {
    stbi_uc x;
-   if (j->marker != STBI__MARKER_none) { x = j->marker; j->marker = STBI__MARKER_none; return x; }
+   if (j->marker != STBI_MARKER_NONE) { x = j->marker; j->marker = STBI_MARKER_NONE; return x; }
    x = stbi__get8(j->s);
-   if (x != 0xff) return STBI__MARKER_none;
+   if (x != 0xff) return STBI_MARKER_NONE;
    while (x == 0xff)
       x = stbi__get8(j->s); // consume repeated 0xff fill bytes
    return x;
@@ -3007,7 +3007,7 @@ static void stbi__jpeg_reset(stbi__jpeg *j)
    j->code_buffer = 0;
    j->nomore = 0;
    j->img_comp[0].dc_pred = j->img_comp[1].dc_pred = j->img_comp[2].dc_pred = j->img_comp[3].dc_pred = 0;
-   j->marker = STBI__MARKER_none;
+   j->marker = STBI_MARKER_NONE;
    j->todo = j->restart_interval ? j->restart_interval : 0x7fffffff;
    j->eob_run = 0;
    // no more than 1<<31 MCUs if no restart_interal? that's plenty safe,
@@ -3053,7 +3053,7 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
                for (k=0; k < z->scan_n; ++k) {
                   int n = z->order[k];
                   // scan out an mcu's worth of this component; that's just determined
-                  // by the basic H and V specified for the component
+                  // by the basic H and v specified for the component
                   for (y=0; y < z->img_comp[n].v; ++y) {
                      for (x=0; x < z->img_comp[n].h; ++x) {
                         int x2 = (i*z->img_comp[n].h + x)*8;
@@ -3117,7 +3117,7 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
                for (k=0; k < z->scan_n; ++k) {
                   int n = z->order[k];
                   // scan out an mcu's worth of this component; that's just determined
-                  // by the basic H and V specified for the component
+                  // by the basic H and v specified for the component
                   for (y=0; y < z->img_comp[n].v; ++y) {
                      for (x=0; x < z->img_comp[n].h; ++x) {
                         int x2 = (i*z->img_comp[n].h + x);
@@ -3170,9 +3170,9 @@ static void stbi__jpeg_finish(stbi__jpeg *z)
 
 static int stbi__process_marker(stbi__jpeg *z, int m)
 {
-   int L;
+   int l;
    switch (m) {
-      case STBI__MARKER_none: // no marker found
+      case STBI_MARKER_NONE: // no marker found
          return stbi__err("expected marker","Corrupt JPEG");
 
       case 0xDD: // DRI - specify restart interval
@@ -3181,8 +3181,8 @@ static int stbi__process_marker(stbi__jpeg *z, int m)
          return 1;
 
       case 0xDB: // DQT - define quantization table
-         L = stbi__get16be(z->s)-2;
-         while (L > 0) {
+         l = stbi__get16be(z->s)-2;
+         while (l > 0) {
             int q = stbi__get8(z->s);
             int p = q >> 4, sixteen = (p != 0);
             int t = q & 15,i;
@@ -3191,13 +3191,13 @@ static int stbi__process_marker(stbi__jpeg *z, int m)
 
             for (i=0; i < 64; ++i)
                z->dequant[t][stbi__jpeg_dezigzag[i]] = (stbi__uint16)(sixteen ? stbi__get16be(z->s) : stbi__get8(z->s));
-            L -= (sixteen ? 129 : 65);
+            l -= (sixteen ? 129 : 65);
          }
-         return L==0;
+         return l==0;
 
       case 0xC4: // DHT - define huffman table
-         L = stbi__get16be(z->s)-2;
-         while (L > 0) {
+         l = stbi__get16be(z->s)-2;
+         while (l > 0) {
             stbi_uc *v;
             int sizes[16],i,n=0;
             int q = stbi__get8(z->s);
@@ -3209,7 +3209,7 @@ static int stbi__process_marker(stbi__jpeg *z, int m)
                n += sizes[i];
             }
             if(n > 256) return stbi__err("bad DHT header","Corrupt JPEG"); // Loop over i < n would write past end of values!
-            L -= 17;
+            l -= 17;
             if (tc == 0) {
                if (!stbi__build_huffman(z->huff_dc+th, sizes)) return 0;
                v = z->huff_dc[th].values;
@@ -3221,50 +3221,50 @@ static int stbi__process_marker(stbi__jpeg *z, int m)
                v[i] = stbi__get8(z->s);
             if (tc != 0)
                stbi__build_fast_ac(z->fast_ac[th], z->huff_ac + th);
-            L -= n;
+            l -= n;
          }
-         return L==0;
+         return l==0;
    }
 
    // check for comment block or APP blocks
    if ((m >= 0xE0 && m <= 0xEF) || m == 0xFE) {
-      L = stbi__get16be(z->s);
-      if (L < 2) {
+      l = stbi__get16be(z->s);
+      if (l < 2) {
          if (m == 0xFE)
             return stbi__err("bad COM len","Corrupt JPEG");
          else
             return stbi__err("bad APP len","Corrupt JPEG");
       }
-      L -= 2;
+      l -= 2;
 
-      if (m == 0xE0 && L >= 5) { // JFIF APP0 segment
+      if (m == 0xE0 && l >= 5) { // JFIF APP0 segment
          static const unsigned char tag[5] = {'J','F','I','F','\0'};
          int ok = 1;
          int i;
          for (i=0; i < 5; ++i)
             if (stbi__get8(z->s) != tag[i])
                ok = 0;
-         L -= 5;
+         l -= 5;
          if (ok)
             z->jfif = 1;
-      } else if (m == 0xEE && L >= 12) { // Adobe APP14 segment
+      } else if (m == 0xEE && l >= 12) { // Adobe APP14 segment
          static const unsigned char tag[6] = {'A','d','o','b','e','\0'};
          int ok = 1;
          int i;
          for (i=0; i < 6; ++i)
             if (stbi__get8(z->s) != tag[i])
                ok = 0;
-         L -= 6;
+         l -= 6;
          if (ok) {
             stbi__get8(z->s); // version
             stbi__get16be(z->s); // flags0
             stbi__get16be(z->s); // flags1
             z->app14_color_transform = stbi__get8(z->s); // color transform
-            L -= 6;
+            l -= 6;
          }
       }
 
-      stbi__skip(z->s, L);
+      stbi__skip(z->s, l);
       return 1;
    }
 
@@ -3275,10 +3275,10 @@ static int stbi__process_marker(stbi__jpeg *z, int m)
 static int stbi__process_scan_header(stbi__jpeg *z)
 {
    int i;
-   int Ls = stbi__get16be(z->s);
+   int ls = stbi__get16be(z->s);
    z->scan_n = stbi__get8(z->s);
    if (z->scan_n < 1 || z->scan_n > 4 || z->scan_n > (int) z->s->img_n) return stbi__err("bad SOS component count","Corrupt JPEG");
-   if (Ls != 6+2*z->scan_n) return stbi__err("bad SOS len","Corrupt JPEG");
+   if (ls != 6+2*z->scan_n) return stbi__err("bad SOS len","Corrupt JPEG");
    for (i=0; i < z->scan_n; ++i) {
       int id = stbi__get8(z->s), which;
       int q = stbi__get8(z->s);
@@ -3286,7 +3286,7 @@ static int stbi__process_scan_header(stbi__jpeg *z)
          if (z->img_comp[which].id == id)
             break;
       if (which == z->s->img_n) return 0; // no match
-      z->img_comp[which].hd = q >> 4;   if (z->img_comp[which].hd > 3) return stbi__err("bad DC huff","Corrupt JPEG");
+      z->img_comp[which].hd = q >> 4;   if (z->img_comp[which].hd > 3) return stbi__err("bad dc huff","Corrupt JPEG");
       z->img_comp[which].ha = q & 15;   if (z->img_comp[which].ha > 3) return stbi__err("bad AC huff","Corrupt JPEG");
       z->order[i] = which;
    }
@@ -3336,8 +3336,8 @@ static int stbi__free_jpeg_components(stbi__jpeg *z, int ncomp, int why)
 static int stbi__process_frame_header(stbi__jpeg *z, int scan)
 {
    stbi__context *s = z->s;
-   int Lf,p,i,q, h_max=1,v_max=1,c;
-   Lf = stbi__get16be(s);         if (Lf < 11) return stbi__err("bad SOF len","Corrupt JPEG"); // JPEG
+   int lf,p,i,q, h_max=1,v_max=1,c;
+   lf = stbi__get16be(s);         if (lf < 11) return stbi__err("bad SOF len","Corrupt JPEG"); // JPEG
    p  = stbi__get8(s);            if (p != 8) return stbi__err("only 8-bit","JPEG format not supported: 8-bit only"); // JPEG baseline
    s->img_y = stbi__get16be(s);   if (s->img_y == 0) return stbi__err("no header height", "JPEG format not supported: delayed height"); // Legal, but we don't handle it--but neither does IJG
    s->img_x = stbi__get16be(s);   if (s->img_x == 0) return stbi__err("0 width","Corrupt JPEG"); // JPEG requires
@@ -3351,7 +3351,7 @@ static int stbi__process_frame_header(stbi__jpeg *z, int scan)
       z->img_comp[i].linebuf = NULL;
    }
 
-   if (Lf != 8+3*s->img_n) return stbi__err("bad SOF len","Corrupt JPEG");
+   if (lf != 8+3*s->img_n) return stbi__err("bad SOF len","Corrupt JPEG");
 
    z->rgb = 0;
    for (i=0; i < s->img_n; ++i) {
@@ -3361,11 +3361,11 @@ static int stbi__process_frame_header(stbi__jpeg *z, int scan)
          ++z->rgb;
       q = stbi__get8(s);
       z->img_comp[i].h = (q >> 4);  if (!z->img_comp[i].h || z->img_comp[i].h > 4) return stbi__err("bad H","Corrupt JPEG");
-      z->img_comp[i].v = q & 15;    if (!z->img_comp[i].v || z->img_comp[i].v > 4) return stbi__err("bad V","Corrupt JPEG");
+      z->img_comp[i].v = q & 15;    if (!z->img_comp[i].v || z->img_comp[i].v > 4) return stbi__err("bad v","Corrupt JPEG");
       z->img_comp[i].tq = stbi__get8(s);  if (z->img_comp[i].tq > 3) return stbi__err("bad TQ","Corrupt JPEG");
    }
 
-   if (scan != STBI__SCAN_load) return 1;
+   if (scan != stbi_scan_load) return 1;
 
    if (!stbi__mad3sizes_valid(s->img_x, s->img_y, s->img_n, 0)) return stbi__err("too large", "Image too large to decode");
 
@@ -3378,7 +3378,7 @@ static int stbi__process_frame_header(stbi__jpeg *z, int scan)
    // and I've never seen a non-corrupted JPEG file actually use them
    for (i=0; i < s->img_n; ++i) {
       if (h_max % z->img_comp[i].h != 0) return stbi__err("bad H","Corrupt JPEG");
-      if (v_max % z->img_comp[i].v != 0) return stbi__err("bad V","Corrupt JPEG");
+      if (v_max % z->img_comp[i].v != 0) return stbi__err("bad v","Corrupt JPEG");
    }
 
    // compute interleaved mcu info
@@ -3428,34 +3428,34 @@ static int stbi__process_frame_header(stbi__jpeg *z, int scan)
 }
 
 // use comparisons since in some cases we handle more than one case (e.g. SOF)
-#define stbi__DNL(x)         ((x) == 0xdc)
-#define stbi__SOI(x)         ((x) == 0xd8)
-#define stbi__EOI(x)         ((x) == 0xd9)
-#define stbi__SOF(x)         ((x) == 0xc0 || (x) == 0xc1 || (x) == 0xc2)
-#define stbi__SOS(x)         ((x) == 0xda)
+#define STBI_DNL(x)         ((x) == 0xdc)
+#define STBI_SOI(x)         ((x) == 0xd8)
+#define STBI_EOI(x)         ((x) == 0xd9)
+#define STBI_SOF(x)         ((x) == 0xc0 || (x) == 0xc1 || (x) == 0xc2)
+#define STBI_SOS(x)         ((x) == 0xda)
 
-#define stbi__SOF_progressive(x)   ((x) == 0xc2)
+#define STBI_SOF_PROGRESSIVE(x)   ((x) == 0xc2)
 
 static int stbi__decode_jpeg_header(stbi__jpeg *z, int scan)
 {
    int m;
    z->jfif = 0;
    z->app14_color_transform = -1; // valid values are 0,1,2
-   z->marker = STBI__MARKER_none; // initialize cached marker to empty
+   z->marker = STBI_MARKER_NONE; // initialize cached marker to empty
    m = stbi__get_marker(z);
-   if (!stbi__SOI(m)) return stbi__err("no SOI","Corrupt JPEG");
-   if (scan == STBI__SCAN_type) return 1;
+   if (!STBI_SOI(m)) return stbi__err("no SOI","Corrupt JPEG");
+   if (scan == stbi_scan_type) return 1;
    m = stbi__get_marker(z);
-   while (!stbi__SOF(m)) {
+   while (!STBI_SOF(m)) {
       if (!stbi__process_marker(z,m)) return 0;
       m = stbi__get_marker(z);
-      while (m == STBI__MARKER_none) {
+      while (m == STBI_MARKER_NONE) {
          // some files have extra padding after their blocks, so ok, we'll scan
          if (stbi__at_eof(z->s)) return stbi__err("no SOF", "Corrupt JPEG");
          m = stbi__get_marker(z);
       }
    }
-   z->progressive = stbi__SOF_progressive(m);
+   z->progressive = STBI_SOF_PROGRESSIVE(m);
    if (!stbi__process_frame_header(z, scan)) return 0;
    return 1;
 }
@@ -3467,7 +3467,7 @@ static stbi_uc stbi__skip_jpeg_junk_at_end(stbi__jpeg *j)
    while (!stbi__at_eof(j->s)) {
       stbi_uc x = stbi__get8(j->s);
       while (x == 0xff) { // might be a marker
-         if (stbi__at_eof(j->s)) return STBI__MARKER_none;
+         if (stbi__at_eof(j->s)) return STBI_MARKER_NONE;
          x = stbi__get8(j->s);
          if (x != 0x00 && x != 0xff) {
             // not a stuffed zero or lead-in to another marker, looks
@@ -3479,7 +3479,7 @@ static stbi_uc stbi__skip_jpeg_junk_at_end(stbi__jpeg *j)
          // repeated 0xff keeps trying to read the next byte of the marker.
       }
    }
-   return STBI__MARKER_none;
+   return STBI_MARKER_NONE;
 }
 
 // decode image to YCbCr format
@@ -3492,25 +3492,25 @@ static int stbi__decode_jpeg_image(stbi__jpeg *j)
       j->img_comp[m].raw_coeff = NULL;
    }
    j->restart_interval = 0;
-   if (!stbi__decode_jpeg_header(j, STBI__SCAN_load)) return 0;
+   if (!stbi__decode_jpeg_header(j, stbi_scan_load)) return 0;
    m = stbi__get_marker(j);
-   while (!stbi__EOI(m)) {
-      if (stbi__SOS(m)) {
+   while (!STBI_EOI(m)) {
+      if (STBI_SOS(m)) {
          got_data = 1;
          if (!stbi__process_scan_header(j)) return 0;
          if (!stbi__parse_entropy_coded_data(j)) return 0;
-         if (j->marker == STBI__MARKER_none ) {
+         if (j->marker == STBI_MARKER_NONE ) {
             j->marker = stbi__skip_jpeg_junk_at_end(j);
             // if we reach eof without hitting a marker, stbi__get_marker() below will fail and we'll eventually return 0
          }
          m = stbi__get_marker(j);
          if (STBI__RESTART(m))
             m = stbi__get_marker(j);
-      } else if (stbi__DNL(m)) {
-         int Ld = stbi__get16be(j->s);
-         stbi__uint32 NL = stbi__get16be(j->s);
-         if (Ld != 4) return stbi__err("bad DNL len", "Corrupt JPEG");
-         if (NL != j->s->img_y) return stbi__err("bad DNL height", "Corrupt JPEG");
+      } else if (STBI_DNL(m)) {
+         int ld = stbi__get16be(j->s);
+         stbi__uint32 nl = stbi__get16be(j->s);
+         if (ld != 4) return stbi__err("bad DNL len", "Corrupt JPEG");
+         if (nl != j->s->img_y) return stbi__err("bad DNL height", "Corrupt JPEG");
          m = stbi__get_marker(j);
       } else {
          if (!stbi__process_marker(j, m)) return 0;
@@ -3527,7 +3527,7 @@ static int stbi__decode_jpeg_image(stbi__jpeg *j)
 typedef stbi_uc *(*resample_row_func)(stbi_uc *out, stbi_uc *in0, stbi_uc *in1,
                                     int w, int hs);
 
-#define stbi__div4(x) ((stbi_uc) ((x) >> 2))
+#define STBI_DIV4(x) ((stbi_uc) ((x) >> 2))
 
 static stbi_uc *resample_row_1(stbi_uc *out, stbi_uc *in_near, stbi_uc *in_far, int w, int hs)
 {
@@ -3544,7 +3544,7 @@ static stbi_uc* stbi__resample_row_v_2(stbi_uc *out, stbi_uc *in_near, stbi_uc *
    int i;
    STBI_NOTUSED(hs);
    for (i=0; i < w; ++i)
-      out[i] = stbi__div4(3*in_near[i] + in_far[i] + 2);
+      out[i] = STBI_DIV4(3*in_near[i] + in_far[i] + 2);
    return out;
 }
 
@@ -3561,13 +3561,13 @@ static stbi_uc*  stbi__resample_row_h_2(stbi_uc *out, stbi_uc *in_near, stbi_uc 
    }
 
    out[0] = input[0];
-   out[1] = stbi__div4(input[0]*3 + input[1] + 2);
+   out[1] = STBI_DIV4(input[0]*3 + input[1] + 2);
    for (i=1; i < w-1; ++i) {
       int n = 3*input[i]+2;
-      out[i*2+0] = stbi__div4(n+input[i-1]);
-      out[i*2+1] = stbi__div4(n+input[i+1]);
+      out[i*2+0] = STBI_DIV4(n+input[i-1]);
+      out[i*2+1] = STBI_DIV4(n+input[i+1]);
    }
-   out[i*2+0] = stbi__div4(input[w-2]*3 + input[w-1] + 2);
+   out[i*2+0] = STBI_DIV4(input[w-2]*3 + input[w-1] + 2);
    out[i*2+1] = input[w-1];
 
    STBI_NOTUSED(in_far);
@@ -3576,26 +3576,26 @@ static stbi_uc*  stbi__resample_row_h_2(stbi_uc *out, stbi_uc *in_near, stbi_uc 
    return out;
 }
 
-#define stbi__div16(x) ((stbi_uc) ((x) >> 4))
+#define STBI_DIV16(x) ((stbi_uc) ((x) >> 4))
 
 static stbi_uc *stbi__resample_row_hv_2(stbi_uc *out, stbi_uc *in_near, stbi_uc *in_far, int w, int hs)
 {
    // need to generate 2x2 samples for every one in input
    int i,t0,t1;
    if (w == 1) {
-      out[0] = out[1] = stbi__div4(3*in_near[0] + in_far[0] + 2);
+      out[0] = out[1] = STBI_DIV4(3*in_near[0] + in_far[0] + 2);
       return out;
    }
 
    t1 = 3*in_near[0] + in_far[0];
-   out[0] = stbi__div4(t1+2);
+   out[0] = STBI_DIV4(t1+2);
    for (i=1; i < w; ++i) {
       t0 = t1;
       t1 = 3*in_near[i]+in_far[i];
-      out[i*2-1] = stbi__div16(3*t0 + t1 + 8);
-      out[i*2  ] = stbi__div16(3*t1 + t0 + 8);
+      out[i*2-1] = STBI_DIV16(3*t0 + t1 + 8);
+      out[i*2  ] = STBI_DIV16(3*t1 + t0 + 8);
    }
-   out[w*2-1] = stbi__div4(t1+2);
+   out[w*2-1] = STBI_DIV4(t1+2);
 
    STBI_NOTUSED(hs);
 
@@ -3609,7 +3609,7 @@ static stbi_uc *stbi__resample_row_hv_2_simd(stbi_uc *out, stbi_uc *in_near, stb
    int i=0,t0,t1;
 
    if (w == 1) {
-      out[0] = out[1] = stbi__div4(3*in_near[0] + in_far[0] + 2);
+      out[0] = out[1] = STBI_DIV4(3*in_near[0] + in_far[0] + 2);
       return out;
    }
 
@@ -3703,15 +3703,15 @@ static stbi_uc *stbi__resample_row_hv_2_simd(stbi_uc *out, stbi_uc *in_near, stb
 
    t0 = t1;
    t1 = 3*in_near[i] + in_far[i];
-   out[i*2] = stbi__div16(3*t1 + t0 + 8);
+   out[i*2] = STBI_DIV16(3*t1 + t0 + 8);
 
    for (++i; i < w; ++i) {
       t0 = t1;
       t1 = 3*in_near[i]+in_far[i];
-      out[i*2-1] = stbi__div16(3*t0 + t1 + 8);
-      out[i*2  ] = stbi__div16(3*t1 + t0 + 8);
+      out[i*2-1] = STBI_DIV16(3*t0 + t1 + 8);
+      out[i*2  ] = STBI_DIV16(3*t1 + t0 + 8);
    }
-   out[w*2-1] = stbi__div4(t1+2);
+   out[w*2-1] = STBI_DIV4(t1+2);
 
    STBI_NOTUSED(hs);
 
@@ -3732,8 +3732,8 @@ static stbi_uc *stbi__resample_row_generic(stbi_uc *out, stbi_uc *in_near, stbi_
 
 // this is a reduced-precision calculation of YCbCr-to-RGB introduced
 // to make sure the code produces the same results in both SIMD and scalar
-#define stbi__float2fixed(x)  (((int) ((x) * 4096.0f + 0.5f)) << 8)
-static void stbi__YCbCr_to_RGB_row(stbi_uc *out, const stbi_uc *y, const stbi_uc *pcb, const stbi_uc *pcr, int count, int step)
+#define STBI_FLOAT2FIXED(x)  (((int) ((x) * 4096.0f + 0.5f)) << 8)
+static void stbi_y_cb_cr_to_rgb_row(stbi_uc *out, const stbi_uc *y, const stbi_uc *pcb, const stbi_uc *pcr, int count, int step)
 {
    int i;
    for (i=0; i < count; ++i) {
@@ -3741,9 +3741,9 @@ static void stbi__YCbCr_to_RGB_row(stbi_uc *out, const stbi_uc *y, const stbi_uc
       int r,g,b;
       int cr = pcr[i] - 128;
       int cb = pcb[i] - 128;
-      r = y_fixed +  cr* stbi__float2fixed(1.40200f);
-      g = y_fixed + (cr*-stbi__float2fixed(0.71414f)) + ((cb*-stbi__float2fixed(0.34414f)) & 0xffff0000);
-      b = y_fixed                                     +   cb* stbi__float2fixed(1.77200f);
+      r = y_fixed +  cr* STBI_FLOAT2FIXED(1.40200f);
+      g = y_fixed + (cr*-STBI_FLOAT2FIXED(0.71414f)) + ((cb*-STBI_FLOAT2FIXED(0.34414f)) & 0xffff0000);
+      b = y_fixed                                     +   cb* STBI_FLOAT2FIXED(1.77200f);
       r >>= 20;
       g >>= 20;
       b >>= 20;
@@ -3759,7 +3759,7 @@ static void stbi__YCbCr_to_RGB_row(stbi_uc *out, const stbi_uc *y, const stbi_uc
 }
 
 #if defined(STBI__SSE2) || defined(STBI_NEON)
-static void stbi__YCbCr_to_RGB_simd(stbi_uc *out, stbi_uc const *y, stbi_uc const *pcb, stbi_uc const *pcr, int count, int step)
+static void stbi_y_cb_cr_to_rgb_simd(stbi_uc *out, stbi_uc const *y, stbi_uc const *pcb, stbi_uc const *pcr, int count, int step)
 {
    int i = 0;
 
@@ -3875,9 +3875,9 @@ static void stbi__YCbCr_to_RGB_simd(stbi_uc *out, stbi_uc const *y, stbi_uc cons
       int r,g,b;
       int cr = pcr[i] - 128;
       int cb = pcb[i] - 128;
-      r = y_fixed + cr* stbi__float2fixed(1.40200f);
-      g = y_fixed + cr*-stbi__float2fixed(0.71414f) + ((cb*-stbi__float2fixed(0.34414f)) & 0xffff0000);
-      b = y_fixed                                   +   cb* stbi__float2fixed(1.77200f);
+      r = y_fixed + cr* STBI_FLOAT2FIXED(1.40200f);
+      g = y_fixed + cr*-STBI_FLOAT2FIXED(0.71414f) + ((cb*-STBI_FLOAT2FIXED(0.34414f)) & 0xffff0000);
+      b = y_fixed                                   +   cb* STBI_FLOAT2FIXED(1.77200f);
       r >>= 20;
       g >>= 20;
       b >>= 20;
@@ -3897,20 +3897,20 @@ static void stbi__YCbCr_to_RGB_simd(stbi_uc *out, stbi_uc const *y, stbi_uc cons
 static void stbi__setup_jpeg(stbi__jpeg *j)
 {
    j->idct_block_kernel = stbi__idct_block;
-   j->YCbCr_to_RGB_kernel = stbi__YCbCr_to_RGB_row;
+   j->y_cb_cr_to_rgb_kernel = stbi_y_cb_cr_to_rgb_row;
    j->resample_row_hv_2_kernel = stbi__resample_row_hv_2;
 
 #ifdef STBI__SSE2
    if (stbi__sse2_available()) {
       j->idct_block_kernel = stbi__idct_simd;
-      j->YCbCr_to_RGB_kernel = stbi__YCbCr_to_RGB_simd;
+      j->y_cb_cr_to_rgb_kernel = stbi_y_cb_cr_to_rgb_simd;
       j->resample_row_hv_2_kernel = stbi__resample_row_hv_2_simd;
    }
 #endif
 
 #ifdef STBI_NEON
    j->idct_block_kernel = stbi__idct_simd;
-   j->YCbCr_to_RGB_kernel = stbi__YCbCr_to_RGB_simd;
+   j->y_cb_cr_to_rgb_kernel = stbi_y_cb_cr_to_rgb_simd;
    j->resample_row_hv_2_kernel = stbi__resample_row_hv_2_simd;
 #endif
 }
@@ -3944,7 +3944,7 @@ static stbi_uc *load_jpeg_image(stbi__jpeg *z, int *out_x, int *out_y, int *comp
    z->s->img_n = 0; // make stbi__cleanup_jpeg safe
 
    // validate req_comp
-   if (req_comp < 0 || req_comp > 4) return stbi__errpuc("bad req_comp", "Internal error");
+   if (req_comp < 0 || req_comp > 4) return STBI_ERRPUC("bad req_comp", "Internal error");
 
    // load a jpeg image from whichever source, but leave in YCbCr format
    if (!stbi__decode_jpeg_image(z)) { stbi__cleanup_jpeg(z); return NULL; }
@@ -3978,7 +3978,7 @@ static stbi_uc *load_jpeg_image(stbi__jpeg *z, int *out_x, int *out_y, int *comp
          // allocate line buffer big enough for upsampling off the edges
          // with upsample factor of 4
          z->img_comp[k].linebuf = (stbi_uc *) stbi__malloc(z->s->img_x + 3);
-         if (!z->img_comp[k].linebuf) { stbi__cleanup_jpeg(z); return stbi__errpuc("outofmem", "Out of memory"); }
+         if (!z->img_comp[k].linebuf) { stbi__cleanup_jpeg(z); return STBI_ERRPUC("outofmem", "Out of memory"); }
 
          r->hs      = z->img_h_max / z->img_comp[k].h;
          r->vs      = z->img_v_max / z->img_comp[k].v;
@@ -3996,7 +3996,7 @@ static stbi_uc *load_jpeg_image(stbi__jpeg *z, int *out_x, int *out_y, int *comp
 
       // can't error after this so, this is safe
       output = (stbi_uc *) stbi__malloc_mad3(n, z->s->img_x, z->s->img_y, 1);
-      if (!output) { stbi__cleanup_jpeg(z); return stbi__errpuc("outofmem", "Out of memory"); }
+      if (!output) { stbi__cleanup_jpeg(z); return STBI_ERRPUC("outofmem", "Out of memory"); }
 
       // now go ahead and resample
       for (j=0; j < z->s->img_y; ++j) {
@@ -4027,7 +4027,7 @@ static stbi_uc *load_jpeg_image(stbi__jpeg *z, int *out_x, int *out_y, int *comp
                      out += n;
                   }
                } else {
-                  z->YCbCr_to_RGB_kernel(out, y, coutput[1], coutput[2], z->s->img_x, n);
+                  z->y_cb_cr_to_rgb_kernel(out, y, coutput[1], coutput[2], z->s->img_x, n);
                }
             } else if (z->s->img_n == 4) {
                if (z->app14_color_transform == 0) { // CMYK
@@ -4040,7 +4040,7 @@ static stbi_uc *load_jpeg_image(stbi__jpeg *z, int *out_x, int *out_y, int *comp
                      out += n;
                   }
                } else if (z->app14_color_transform == 2) { // YCCK
-                  z->YCbCr_to_RGB_kernel(out, y, coutput[1], coutput[2], z->s->img_x, n);
+                  z->y_cb_cr_to_rgb_kernel(out, y, coutput[1], coutput[2], z->s->img_x, n);
                   for (i=0; i < z->s->img_x; ++i) {
                      stbi_uc m = coutput[3][i];
                      out[0] = stbi__blinn_8x8(255 - out[0], m);
@@ -4049,7 +4049,7 @@ static stbi_uc *load_jpeg_image(stbi__jpeg *z, int *out_x, int *out_y, int *comp
                      out += n;
                   }
                } else { // YCbCr + alpha?  Ignore the fourth channel for now
-                  z->YCbCr_to_RGB_kernel(out, y, coutput[1], coutput[2], z->s->img_x, n);
+                  z->y_cb_cr_to_rgb_kernel(out, y, coutput[1], coutput[2], z->s->img_x, n);
                }
             } else
                for (i=0; i < z->s->img_x; ++i) {
@@ -4105,7 +4105,7 @@ static void *stbi__jpeg_load(stbi__context *s, int *x, int *y, int *comp, int re
 {
    unsigned char* result;
    stbi__jpeg* j = (stbi__jpeg*) stbi__malloc(sizeof(stbi__jpeg));
-   if (!j) return stbi__errpuc("outofmem", "Out of memory");
+   if (!j) return STBI_ERRPUC("outofmem", "Out of memory");
    memset(j, 0, sizeof(stbi__jpeg));
    STBI_NOTUSED(ri);
    j->s = s;
@@ -4123,7 +4123,7 @@ static int stbi__jpeg_test(stbi__context *s)
    memset(j, 0, sizeof(stbi__jpeg));
    j->s = s;
    stbi__setup_jpeg(j);
-   r = stbi__decode_jpeg_header(j, STBI__SCAN_type);
+   r = stbi__decode_jpeg_header(j, stbi_scan_type);
    stbi__rewind(s);
    STBI_FREE(j);
    return r;
@@ -4131,7 +4131,7 @@ static int stbi__jpeg_test(stbi__context *s)
 
 static int stbi__jpeg_info_raw(stbi__jpeg *j, int *x, int *y, int *comp)
 {
-   if (!stbi__decode_jpeg_header(j, STBI__SCAN_header)) {
+   if (!stbi__decode_jpeg_header(j, stbi_scan_header)) {
       stbi__rewind( j->s );
       return 0;
    }
@@ -4150,7 +4150,7 @@ static int stbi__jpeg_info(stbi__context *s, stbi_info_res *res)
    j->s = s;
    result = stbi__jpeg_info_raw(j, &res->x, &res->y, &res->comp);
    if (result) {
-       res->type = STBI_type_jpeg;
+       res->type = stbi_type_jpeg;
    }
    STBI_FREE(j);
    return result;
@@ -4183,7 +4183,7 @@ typedef struct
    stbi__uint16 value[STBI__ZNSYMS];
 } stbi__zhuffman;
 
-stbi_inline static int stbi__bitreverse16(int n)
+STBI_INLINE static int stbi__bitreverse16(int n)
 {
   n = ((n & 0xAAAA) >>  1) | ((n & 0x5555) << 1);
   n = ((n & 0xCCCC) >>  2) | ((n & 0x3333) << 2);
@@ -4192,7 +4192,7 @@ stbi_inline static int stbi__bitreverse16(int n)
   return n;
 }
 
-stbi_inline static int stbi__bit_reverse(int v, int bits)
+STBI_INLINE static int stbi__bit_reverse(int v, int bits)
 {
    STBI_ASSERT(bits <= 16);
    // to bit reverse n bits, reverse 16 and shift
@@ -4268,12 +4268,12 @@ typedef struct
    stbi__zhuffman z_length, z_distance;
 } stbi__zbuf;
 
-stbi_inline static int stbi__zeof(stbi__zbuf *z)
+STBI_INLINE static int stbi__zeof(stbi__zbuf *z)
 {
    return (z->zbuffer >= z->zbuffer_end);
 }
 
-stbi_inline static stbi_uc stbi__zget8(stbi__zbuf *z)
+STBI_INLINE static stbi_uc stbi__zget8(stbi__zbuf *z)
 {
    return stbi__zeof(z) ? 0 : *z->zbuffer++;
 }
@@ -4290,7 +4290,7 @@ static void stbi__fill_bits(stbi__zbuf *z)
    } while (z->num_bits <= 24);
 }
 
-stbi_inline static unsigned int stbi__zreceive(stbi__zbuf *z, int n)
+STBI_INLINE static unsigned int stbi__zreceive(stbi__zbuf *z, int n)
 {
    unsigned int k;
    if (z->num_bits < n) stbi__fill_bits(z);
@@ -4319,7 +4319,7 @@ static int stbi__zhuffman_decode_slowpath(stbi__zbuf *a, stbi__zhuffman *z)
    return z->value[b];
 }
 
-stbi_inline static int stbi__zhuffman_decode(stbi__zbuf *a, stbi__zhuffman *z)
+STBI_INLINE static int stbi__zhuffman_decode(stbi__zbuf *a, stbi__zhuffman *z)
 {
    int b,s;
    if (a->num_bits < 16) {
@@ -4717,22 +4717,22 @@ typedef struct
 
 
 enum {
-   STBI__F_none=0,
-   STBI__F_sub=1,
-   STBI__F_up=2,
-   STBI__F_avg=3,
-   STBI__F_paeth=4,
+   stbi_f_none=0,
+   stbi_f_sub=1,
+   stbi_f_up=2,
+   stbi_f_avg=3,
+   stbi_f_paeth=4,
    // synthetic filter used for first scanline to avoid needing a dummy row of 0s
-   STBI__F_avg_first
+   stbi_f_avg_first
 };
 
-static stbi_uc first_row_filter[5] =
+static stbi_uc g_first_row_filter[5] =
 {
-   STBI__F_none,
-   STBI__F_sub,
-   STBI__F_none,
-   STBI__F_avg_first,
-   STBI__F_sub // Paeth with b=c=0 turns out to be equivalent to sub
+   stbi_f_none,
+   stbi_f_sub,
+   stbi_f_none,
+   stbi_f_avg_first,
+   stbi_f_sub // Paeth with b=c=0 turns out to be equivalent to sub
 };
 
 static int stbi__paeth(int a, int b, int c)
@@ -4830,35 +4830,35 @@ static int stbi__create_png_image_raw(stbi__png *a, stbi_uc *raw, stbi__uint32 r
       }
 
       // if first row, use special filter that doesn't sample previous row
-      if (j == 0) filter = first_row_filter[filter];
+      if (j == 0) filter = g_first_row_filter[filter];
 
       // perform actual filtering
       switch (filter) {
-      case STBI__F_none:
+      case stbi_f_none:
          memcpy(cur, raw, nk);
          break;
-      case STBI__F_sub:
+      case stbi_f_sub:
          memcpy(cur, raw, filter_bytes);
          for (k = filter_bytes; k < nk; ++k)
             cur[k] = STBI__BYTECAST(raw[k] + cur[k-filter_bytes]);
          break;
-      case STBI__F_up:
+      case stbi_f_up:
          for (k = 0; k < nk; ++k)
             cur[k] = STBI__BYTECAST(raw[k] + prior[k]);
          break;
-      case STBI__F_avg:
+      case stbi_f_avg:
          for (k = 0; k < filter_bytes; ++k)
             cur[k] = STBI__BYTECAST(raw[k] + (prior[k]>>1));
          for (k = filter_bytes; k < nk; ++k)
             cur[k] = STBI__BYTECAST(raw[k] + ((prior[k] + cur[k-filter_bytes])>>1));
          break;
-      case STBI__F_paeth:
+      case stbi_f_paeth:
          for (k = 0; k < filter_bytes; ++k)
             cur[k] = STBI__BYTECAST(raw[k] + prior[k]); // prior[k] == stbi__paeth(0,prior[k],0)
          for (k = filter_bytes; k < nk; ++k)
             cur[k] = STBI__BYTECAST(raw[k] + stbi__paeth(cur[k-filter_bytes], prior[k], prior[k-filter_bytes]));
          break;
-      case STBI__F_avg_first:
+      case stbi_f_avg_first:
          memcpy(cur, raw, filter_bytes);
          for (k = filter_bytes; k < nk; ++k)
             cur[k] = STBI__BYTECAST(raw[k] + (cur[k-filter_bytes] >> 1));
@@ -5085,8 +5085,8 @@ STBIDEF void stbi_convert_iphone_png_to_rgb(int flag_true_if_should_convert)
 }
 
 #ifndef STBI_THREAD_LOCAL
-#define stbi__unpremultiply_on_load  stbi__unpremultiply_on_load_global
-#define stbi__de_iphone_flag  stbi__de_iphone_flag_global
+#define STBI_UNPREMULTIPLY_ON_LOAD  stbi__unpremultiply_on_load_global
+#define STBI_DE_IPHONE_FLAG  stbi__de_iphone_flag_global
 #else
 static STBI_THREAD_LOCAL int stbi__unpremultiply_on_load_local, stbi__unpremultiply_on_load_set;
 static STBI_THREAD_LOCAL int stbi__de_iphone_flag_local, stbi__de_iphone_flag_set;
@@ -5103,10 +5103,10 @@ STBIDEF void stbi_convert_iphone_png_to_rgb_thread(int flag_true_if_should_conve
    stbi__de_iphone_flag_set = 1;
 }
 
-#define stbi__unpremultiply_on_load  (stbi__unpremultiply_on_load_set           \
+#define STBI_UNPREMULTIPLY_ON_LOAD  (stbi__unpremultiply_on_load_set           \
                                        ? stbi__unpremultiply_on_load_local      \
                                        : stbi__unpremultiply_on_load_global)
-#define stbi__de_iphone_flag  (stbi__de_iphone_flag_set                         \
+#define STBI_DE_IPHONE_FLAG  (stbi__de_iphone_flag_set                         \
                                 ? stbi__de_iphone_flag_local                    \
                                 : stbi__de_iphone_flag_global)
 #endif // STBI_THREAD_LOCAL
@@ -5126,7 +5126,7 @@ static void stbi__de_iphone(stbi__png *z)
       }
    } else {
       STBI_ASSERT(s->img_out_n == 4);
-      if (stbi__unpremultiply_on_load) {
+      if (STBI_UNPREMULTIPLY_ON_LOAD) {
          // convert bgr to rgb and unpremultiply
          for (i=0; i < pixel_count; ++i) {
             stbi_uc a = p[3];
@@ -5172,7 +5172,7 @@ static int stbi__parse_png_file(stbi__png *z, int scan, int req_comp)
 
    if (!stbi__check_png_header(s)) return 0;
 
-   if (scan == STBI__SCAN_type) return 1;
+   if (scan == stbi_scan_type) return 1;
 
    for (;;) {
       stbi__pngchunk c = stbi__get_chunk_header(s);
@@ -5213,7 +5213,7 @@ static int stbi__parse_png_file(stbi__png *z, int scan, int req_comp)
             break;
          }
 
-         case STBI__PNG_TYPE('P','L','T','E'):  {
+         case STBI__PNG_TYPE('P','l','T','E'):  {
             if (first) return stbi__err("first not IHDR", "Corrupt PNG");
             if (c.length > 256*3) return stbi__err("invalid PLTE","Corrupt PNG");
             pal_len = c.length / 3;
@@ -5231,7 +5231,7 @@ static int stbi__parse_png_file(stbi__png *z, int scan, int req_comp)
             if (first) return stbi__err("first not IHDR", "Corrupt PNG");
             if (z->idata) return stbi__err("tRNS after IDAT","Corrupt PNG");
             if (pal_img_n) {
-               if (scan == STBI__SCAN_header) { s->img_n = 4; return 1; }
+               if (scan == stbi_scan_header) { s->img_n = 4; return 1; }
                if (pal_len == 0) return stbi__err("tRNS before PLTE","Corrupt PNG");
                if (c.length > pal_len) return stbi__err("bad tRNS len","Corrupt PNG");
                pal_img_n = 4;
@@ -5242,7 +5242,7 @@ static int stbi__parse_png_file(stbi__png *z, int scan, int req_comp)
                if (c.length != (stbi__uint32) s->img_n*2) return stbi__err("bad tRNS len","Corrupt PNG");
                has_trans = 1;
                // non-paletted with tRNS = constant alpha. if header-scanning, we can stop now.
-               if (scan == STBI__SCAN_header) { ++s->img_n; return 1; }
+               if (scan == stbi_scan_header) { ++s->img_n; return 1; }
                if (z->depth == 16) {
                   for (k = 0; k < s->img_n && k < 3; ++k) // extra loop test to suppress false GCC warning
                      tc16[k] = (stbi__uint16)stbi__get16be(s); // copy the values as-is
@@ -5257,7 +5257,7 @@ static int stbi__parse_png_file(stbi__png *z, int scan, int req_comp)
          case STBI__PNG_TYPE('I','D','A','T'): {
             if (first) return stbi__err("first not IHDR", "Corrupt PNG");
             if (pal_img_n && !pal_len) return stbi__err("no PLTE","Corrupt PNG");
-            if (scan == STBI__SCAN_header) {
+            if (scan == stbi_scan_header) {
                // header scan definitely stops at first IDAT
                if (pal_img_n)
                   s->img_n = pal_img_n;
@@ -5285,7 +5285,7 @@ static int stbi__parse_png_file(stbi__png *z, int scan, int req_comp)
          case STBI__PNG_TYPE('I','E','N','D'): {
             stbi__uint32 raw_len, bpl;
             if (first) return stbi__err("first not IHDR", "Corrupt PNG");
-            if (scan != STBI__SCAN_load) return 1;
+            if (scan != stbi_scan_load) return 1;
             if (z->idata == NULL) return stbi__err("no IDAT","Corrupt PNG");
             // initial guess for decoded data size to avoid unnecessary reallocs
             bpl = (s->img_x * z->depth + 7) / 8; // bytes per line, per component
@@ -5305,7 +5305,7 @@ static int stbi__parse_png_file(stbi__png *z, int scan, int req_comp)
                   if (!stbi__compute_transparency(z, tc, s->img_out_n)) return 0;
                }
             }
-            if (z->is_iphone && stbi__de_iphone_flag && s->img_out_n > 2)
+            if (z->is_iphone && STBI_DE_IPHONE_FLAG && s->img_out_n > 2)
                stbi__de_iphone(z);
             if (pal_img_n) {
                // pal_img_n == 3 or 4
@@ -5341,14 +5341,14 @@ static int stbi__parse_png_file(stbi__png *z, int scan, int req_comp)
 static void *stbi__do_png(stbi__png *p, int *x, int *y, int *n, int req_comp, stbi__result_info *ri)
 {
    void *result=NULL;
-   if (req_comp < 0 || req_comp > 4) return stbi__errpuc("bad req_comp", "Internal error");
-   if (stbi__parse_png_file(p, STBI__SCAN_load, req_comp)) {
+   if (req_comp < 0 || req_comp > 4) return STBI_ERRPUC("bad req_comp", "Internal error");
+   if (stbi__parse_png_file(p, stbi_scan_load, req_comp)) {
       if (p->depth <= 8)
          ri->bits_per_channel = 8;
       else if (p->depth == 16)
          ri->bits_per_channel = 16;
       else
-         return stbi__errpuc("bad bits_per_channel", "PNG not supported: unsupported color depth");
+         return STBI_ERRPUC("bad bits_per_channel", "PNG not supported: unsupported color depth");
       result = p->out;
       p->out = NULL;
       if (req_comp && req_comp != p->s->img_out_n) {
@@ -5389,11 +5389,11 @@ static int stbi__png_info(stbi__context *s, stbi_info_res *res)
 {
    stbi__png p;
    p.s = s;
-   if (!stbi__parse_png_file(&p, STBI__SCAN_header, 0)) {
+   if (!stbi__parse_png_file(&p, stbi_scan_header, 0)) {
       stbi__rewind( p.s );
       return 0;
    }
-   res->type = STBI_type_png;
+   res->type = stbi_type_png;
    res->x = p.s->img_x;
    res->y = p.s->img_y;
    res->comp = p.s->img_n;
@@ -5457,12 +5457,12 @@ static int stbi__bitcount(unsigned int a)
 // extend it to full full range.
 static int stbi__shiftsigned(unsigned int v, int shift, int bits)
 {
-   static unsigned int mul_table[9] = {
+   static unsigned int s_mul_table[9] = {
       0,
       0xff/*0b11111111*/, 0x55/*0b01010101*/, 0x49/*0b01001001*/, 0x11/*0b00010001*/,
       0x21/*0b00100001*/, 0x41/*0b01000001*/, 0x81/*0b10000001*/, 0x01/*0b00000001*/,
    };
-   static unsigned int shift_table[9] = {
+   static unsigned int s_shift_table[9] = {
       0, 0,0,1,0,2,4,6,0,
    };
    if (shift < 0)
@@ -5472,7 +5472,7 @@ static int stbi__shiftsigned(unsigned int v, int shift, int bits)
    STBI_ASSERT(v < 256);
    v >>= (8-bits);
    STBI_ASSERT(bits >= 0 && bits <= 8);
-   return (int) ((unsigned) v * mul_table[bits]) >> shift_table[bits];
+   return (int) ((unsigned) v * s_mul_table[bits]) >> s_shift_table[bits];
 }
 
 typedef struct
@@ -5512,7 +5512,7 @@ static int stbi__bmp_set_mask_defaults(stbi__bmp_data *info, int compress)
 static void *stbi__bmp_parse_header(stbi__context *s, stbi__bmp_data *info)
 {
    int hsz;
-   if (stbi__get8(s) != 'B' || stbi__get8(s) != 'M') return stbi__errpuc("not BMP", "Corrupt BMP");
+   if (stbi__get8(s) != 'B' || stbi__get8(s) != 'M') return STBI_ERRPUC("not BMP", "Corrupt BMP");
    stbi__get32le(s); // discard filesize
    stbi__get16le(s); // discard reserved
    stbi__get16le(s); // discard reserved
@@ -5521,9 +5521,9 @@ static void *stbi__bmp_parse_header(stbi__context *s, stbi__bmp_data *info)
    info->mr = info->mg = info->mb = info->ma = 0;
    info->extra_read = 14;
 
-   if (info->offset < 0) return stbi__errpuc("bad BMP", "bad BMP");
+   if (info->offset < 0) return STBI_ERRPUC("bad BMP", "bad BMP");
 
-   if (hsz != 12 && hsz != 40 && hsz != 56 && hsz != 108 && hsz != 124) return stbi__errpuc("unknown BMP", "BMP type not supported: unknown");
+   if (hsz != 12 && hsz != 40 && hsz != 56 && hsz != 108 && hsz != 124) return STBI_ERRPUC("unknown BMP", "BMP type not supported: unknown");
    if (hsz == 12) {
       s->img_x = stbi__get16le(s);
       s->img_y = stbi__get16le(s);
@@ -5531,13 +5531,13 @@ static void *stbi__bmp_parse_header(stbi__context *s, stbi__bmp_data *info)
       s->img_x = stbi__get32le(s);
       s->img_y = stbi__get32le(s);
    }
-   if (stbi__get16le(s) != 1) return stbi__errpuc("bad BMP", "bad BMP");
+   if (stbi__get16le(s) != 1) return STBI_ERRPUC("bad BMP", "bad BMP");
    info->bpp = stbi__get16le(s);
    if (hsz != 12) {
       int compress = stbi__get32le(s);
-      if (compress == 1 || compress == 2) return stbi__errpuc("BMP RLE", "BMP type not supported: RLE");
-      if (compress >= 4) return stbi__errpuc("BMP JPEG/PNG", "BMP type not supported: unsupported compression"); // this includes PNG/JPEG modes
-      if (compress == 3 && info->bpp != 16 && info->bpp != 32) return stbi__errpuc("bad BMP", "bad BMP"); // bitfields requires 16 or 32 bits/pixel
+      if (compress == 1 || compress == 2) return STBI_ERRPUC("BMP RLE", "BMP type not supported: RLE");
+      if (compress >= 4) return STBI_ERRPUC("BMP JPEG/PNG", "BMP type not supported: unsupported compression"); // this includes PNG/JPEG modes
+      if (compress == 3 && info->bpp != 16 && info->bpp != 32) return STBI_ERRPUC("bad BMP", "bad BMP"); // bitfields requires 16 or 32 bits/pixel
       stbi__get32le(s); // discard sizeof
       stbi__get32le(s); // discard hres
       stbi__get32le(s); // discard vres
@@ -5555,16 +5555,16 @@ static void *stbi__bmp_parse_header(stbi__context *s, stbi__bmp_data *info)
                // not documented, but generated by photoshop and handled by mspaint
                if (info->mr == info->mg && info->mg == info->mb) {
                   // ?!?!?
-                  return stbi__errpuc("bad BMP", "bad BMP");
+                  return STBI_ERRPUC("bad BMP", "bad BMP");
                }
             } else
-               return stbi__errpuc("bad BMP", "bad BMP");
+               return STBI_ERRPUC("bad BMP", "bad BMP");
          }
       } else {
          // V3/V4/V5 header
          int i;
          if (hsz != 56 && hsz != 108 && hsz != 124)
-            return stbi__errpuc("bad BMP", "bad BMP");
+            return STBI_ERRPUC("bad BMP", "bad BMP");
          info->mr = stbi__get32le(s);
          info->mg = stbi__get32le(s);
          info->mb = stbi__get32le(s);
@@ -5605,7 +5605,7 @@ static void *stbi__bmp_load(stbi__context *s, int *x, int *y, int *comp, int req
 
    if (s->img_y > STBI_MAX_DIMENSIONS || (int)s->img_y < -STBI_MAX_DIMENSIONS || !s->img_y ||
        s->img_x > STBI_MAX_DIMENSIONS || s->img_x <= 0) {
-      return stbi__errpuc("bad size","Invalid image dimensions (corrupt?)");
+      return STBI_ERRPUC("bad size","Invalid image dimensions (corrupt?)");
    }
 
    flip_vertically = ((int) s->img_y) > 0;
@@ -5619,7 +5619,7 @@ static void *stbi__bmp_load(stbi__context *s, int *x, int *y, int *comp, int req
 
    bytes_read_so_far = info.hsz + info.extra_read;
    if (info.offset < bytes_read_so_far)
-      return stbi__errpuc("bad header", "Corrupt BMP");
+      return STBI_ERRPUC("bad header", "Corrupt BMP");
 
    if (info.hsz == 12) {
       if (info.bpp < 24)
@@ -5634,14 +5634,14 @@ static void *stbi__bmp_load(stbi__context *s, int *x, int *y, int *comp, int req
       int header_limit = 1024; // max we actually read is below 256 bytes currently.
       int extra_data_limit = 256*4; // what ordinarily goes here is a palette; 256 entries*4 bytes is its max size.
       if (bytes_read_so_far <= 0 || bytes_read_so_far > header_limit) {
-         return stbi__errpuc("bad header", "Corrupt BMP");
+         return STBI_ERRPUC("bad header", "Corrupt BMP");
       }
       // we established that bytes_read_so_far is positive and sensible.
       // the first half of this test rejects offsets that are either too small positives, or
       // negative, and guarantees that info.offset >= bytes_read_so_far > 0. this in turn
       // ensures the number computed in the second half of the test can't overflow.
       if (info.offset < bytes_read_so_far || info.offset - bytes_read_so_far > extra_data_limit) {
-         return stbi__errpuc("bad offset", "Corrupt BMP");
+         return STBI_ERRPUC("bad offset", "Corrupt BMP");
       } else {
          stbi__skip(s, info.offset - bytes_read_so_far);
       }
@@ -5658,13 +5658,13 @@ static void *stbi__bmp_load(stbi__context *s, int *x, int *y, int *comp, int req
 
    // sanity-check size
    if (!stbi__mad3sizes_valid(target, s->img_x, s->img_y, 0))
-      return stbi__errpuc("too large", "Corrupt BMP");
+      return STBI_ERRPUC("too large", "Corrupt BMP");
 
    out = (stbi_uc *) stbi__malloc_mad3(target, s->img_x, s->img_y, 0);
-   if (!out) return stbi__errpuc("outofmem", "Out of memory");
+   if (!out) return STBI_ERRPUC("outofmem", "Out of memory");
    if (info.bpp < 16) {
       int z=0;
-      if (psize == 0 || psize > 256) { STBI_FREE(out); return stbi__errpuc("invalid", "Corrupt BMP"); }
+      if (psize == 0 || psize > 256) { STBI_FREE(out); return STBI_ERRPUC("invalid", "Corrupt BMP"); }
       memset(pal, 0, sizeof(pal));
       for (i=0; i < psize; ++i) {
          pal[i][2] = stbi__get8(s);
@@ -5677,7 +5677,7 @@ static void *stbi__bmp_load(stbi__context *s, int *x, int *y, int *comp, int req
       if (info.bpp == 1) width = (s->img_x + 7) >> 3;
       else if (info.bpp == 4) width = (s->img_x + 1) >> 1;
       else if (info.bpp == 8) width = s->img_x;
-      else { STBI_FREE(out); return stbi__errpuc("bad bpp", "Corrupt BMP"); }
+      else { STBI_FREE(out); return STBI_ERRPUC("bad bpp", "Corrupt BMP"); }
       pad = (-width)&3;
       if (info.bpp == 1) {
          for (j=0; j < (int) s->img_y; ++j) {
@@ -5739,13 +5739,13 @@ static void *stbi__bmp_load(stbi__context *s, int *x, int *y, int *comp, int req
          }
       }
       if (!easy) {
-         if (!mr || !mg || !mb) { STBI_FREE(out); return stbi__errpuc("bad masks", "Corrupt BMP"); }
+         if (!mr || !mg || !mb) { STBI_FREE(out); return STBI_ERRPUC("bad masks", "Corrupt BMP"); }
          // right shift amt to put high bit in position #7
          rshift = stbi__high_bit(mr)-7; rcount = stbi__bitcount(mr);
          gshift = stbi__high_bit(mg)-7; gcount = stbi__bitcount(mg);
          bshift = stbi__high_bit(mb)-7; bcount = stbi__bitcount(mb);
          ashift = stbi__high_bit(ma)-7; acount = stbi__bitcount(ma);
-         if (rcount > 8 || gcount > 8 || bcount > 8 || acount > 8) { STBI_FREE(out); return stbi__errpuc("bad masks", "Corrupt BMP"); }
+         if (rcount > 8 || gcount > 8 || bcount > 8 || acount > 8) { STBI_FREE(out); return STBI_ERRPUC("bad masks", "Corrupt BMP"); }
       }
       for (j=0; j < (int) s->img_y; ++j) {
          if (easy) {
@@ -5800,21 +5800,21 @@ static void *stbi__bmp_load(stbi__context *s, int *x, int *y, int *comp, int req
 // by Jonathan Dummer
 #ifndef STBI_NO_TGA
 
-// returns STBI_rgb or whatever, 0 on error
+// returns stbi_rgb or whatever, 0 on error
 static int stbi__tga_get_comp(int bits_per_pixel, int is_grey, int* is_rgb16)
 {
    // only RGB or RGBA (incl. 16bit) or grey allowed
    if (is_rgb16) *is_rgb16 = 0;
-   if (is_grey && bits_per_pixel == 16) return STBI_grey_alpha;
+   if (is_grey && bits_per_pixel == 16) return stbi_grey_alpha;
    if (bits_per_pixel == 15 || bits_per_pixel == 16) {
       if (is_rgb16) *is_rgb16 = 1;
-      return STBI_rgb;
+      return stbi_rgb;
    }
 
    switch (bits_per_pixel) {
-   case 8: return STBI_grey;
-   case 24: return STBI_rgb;
-   case 32: return STBI_rgb_alpha;
+   case 8: return stbi_grey;
+   case 24: return stbi_rgb;
+   case 32: return stbi_rgb_alpha;
    default: return 0;
    }
 }
@@ -5866,7 +5866,7 @@ static int stbi__tga_info(stbi__context *s, stbi_info_res *res)
       stbi__rewind(s);
       return 0;
    }
-   res->type = STBI_type_tga;
+   res->type = stbi_type_tga;
    return 1;
 }
 
@@ -5881,11 +5881,11 @@ static int stbi__tga_test(stbi__context *s)
 static void stbi__tga_read_rgb16(stbi__context *s, stbi_uc* out)
 {
    stbi__uint16 px = (stbi__uint16)stbi__get16le(s);
-   stbi__uint16 fiveBitMask = 31;
+   stbi__uint16 five_bit_mask = 31;
    // we have 3 channels with 5bits each
-   int r = (px >> 10) & fiveBitMask;
-   int g = (px >> 5) & fiveBitMask;
-   int b = px & fiveBitMask;
+   int r = (px >> 10) & five_bit_mask;
+   int g = (px >> 5) & five_bit_mask;
+   int b = px & five_bit_mask;
    // Note that this saves the data in RGB(A) order, so it doesn't need to be swapped later
    out[0] = (stbi_uc)((r * 255)/31);
    out[1] = (stbi_uc)((g * 255)/31);
@@ -5903,7 +5903,7 @@ static void *stbi__tga_load(stbi__context *s, int *x, int *y, int *comp, int req
    int tga_offset = stbi__get8(s);
    int tga_indexed = stbi__get8(s);
    int tga_image_type = stbi__get8(s);
-   int tga_is_RLE = 0;
+   int tga_is_rle = 0;
    int tga_palette_start = stbi__get16le(s);
    int tga_palette_len = stbi__get16le(s);
    int tga_palette_bits = stbi__get8(s);
@@ -5919,20 +5919,20 @@ static void *stbi__tga_load(stbi__context *s, int *x, int *y, int *comp, int req
    unsigned char *tga_palette = NULL;
    int i, j;
    unsigned char raw_data[4] = {0,0,0,0};
-   int RLE_count = 0;
-   int RLE_repeating = 0;
+   int rle_count = 0;
+   int rle_repeating = 0;
    int read_next_pixel = 1;
    STBI_NOTUSED(ri);
 
    if (tga_width > STBI_MAX_DIMENSIONS || tga_height > STBI_MAX_DIMENSIONS)
-      return stbi__errpuc("too large","Very large image (corrupt?)");
+      return STBI_ERRPUC("too large","Very large image (corrupt?)");
    if (!tga_width || !tga_height)
-      return stbi__errpuc("zero size","Zero-size image");
+      return STBI_ERRPUC("zero size","Zero-size image");
 
    //   do a tiny bit of precessing
    if (tga_image_type >= 8) {
       tga_image_type -= 8;
-      tga_is_RLE = 1;
+      tga_is_rle = 1;
    }
 
    //   If I'm paletted, then I'll use the number of bits from the palette
@@ -5942,7 +5942,7 @@ static void *stbi__tga_load(stbi__context *s, int *x, int *y, int *comp, int req
       tga_comp = stbi__tga_get_comp(tga_bits_per_pixel, (tga_image_type == 3), &tga_rgb16);
 
    if(!tga_comp) // shouldn't really happen, stbi__tga_test() should have ensured basic consistency
-      return stbi__errpuc("bad format", "Can't find out TGA pixelformat");
+      return STBI_ERRPUC("bad format", "Can't find out TGA pixelformat");
 
    //   tga info
    *x = tga_width;
@@ -5950,20 +5950,20 @@ static void *stbi__tga_load(stbi__context *s, int *x, int *y, int *comp, int req
    if (comp) *comp = tga_comp;
 
    if (!stbi__mad3sizes_valid(tga_width, tga_height, tga_comp, 0))
-      return stbi__errpuc("too large", "Corrupt TGA");
+      return STBI_ERRPUC("too large", "Corrupt TGA");
 
    tga_data = (unsigned char*)stbi__malloc_mad3(tga_width, tga_height, tga_comp, 0);
-   if (!tga_data) return stbi__errpuc("outofmem", "Out of memory");
+   if (!tga_data) return STBI_ERRPUC("outofmem", "Out of memory");
 
    // skip to the data's starting position (offset usually = 0)
    stbi__skip(s, tga_offset);
 
-   if (!tga_indexed && !tga_is_RLE && !tga_rgb16) {
+   if (!tga_indexed && !tga_is_rle && !tga_rgb16) {
       for (i=0; i < tga_height; ++i) {
          stbi_uc *tga_row = tga_data + i*tga_width*tga_comp;
          if (!stbi__getn(s, tga_row, tga_width * tga_comp)) {
             STBI_FREE(tga_data);
-            return stbi__errpuc("premature EOF", "Corrupt TGA");
+            return STBI_ERRPUC("premature EOF", "Corrupt TGA");
          }
       }
    } else {
@@ -5971,18 +5971,18 @@ static void *stbi__tga_load(stbi__context *s, int *x, int *y, int *comp, int req
       if (tga_indexed) {
          if (tga_palette_len == 0) {  /* you have to have at least one entry! */
             STBI_FREE(tga_data);
-            return stbi__errpuc("bad palette", "Corrupt TGA");
+            return STBI_ERRPUC("bad palette", "Corrupt TGA");
          }
 
          stbi__skip(s, tga_palette_start);
          tga_palette = (unsigned char*)stbi__malloc_mad2(tga_palette_len, tga_comp, 0);
          if (!tga_palette) {
             STBI_FREE(tga_data);
-            return stbi__errpuc("outofmem", "Out of memory");
+            return STBI_ERRPUC("outofmem", "Out of memory");
          }
          if (tga_rgb16) {
             stbi_uc *pal_entry = tga_palette;
-            STBI_ASSERT(tga_comp == STBI_rgb);
+            STBI_ASSERT(tga_comp == stbi_rgb);
             for (i=0; i < tga_palette_len; ++i) {
                stbi__tga_read_rgb16(s, pal_entry);
                pal_entry += tga_comp;
@@ -5990,20 +5990,20 @@ static void *stbi__tga_load(stbi__context *s, int *x, int *y, int *comp, int req
          } else if (!stbi__getn(s, tga_palette, tga_palette_len * tga_comp)) {
             STBI_FREE(tga_data);
             STBI_FREE(tga_palette);
-            return stbi__errpuc("bad palette", "Corrupt TGA");
+            return STBI_ERRPUC("bad palette", "Corrupt TGA");
          }
       }
       //   load the data
       for (i=0; i < tga_width * tga_height; ++i) {
          //   if I'm in RLE mode, do I need to get a RLE stbi__pngchunk?
-         if (tga_is_RLE) {
-            if (RLE_count == 0) {
+         if (tga_is_rle) {
+            if (rle_count == 0) {
                //   yep, get the next byte as a RLE command
-               int RLE_cmd = stbi__get8(s);
-               RLE_count = 1 + (RLE_cmd & 127);
-               RLE_repeating = RLE_cmd >> 7;
+               int rle_cmd = stbi__get8(s);
+               rle_count = 1 + (rle_cmd & 127);
+               rle_repeating = rle_cmd >> 7;
                read_next_pixel = 1;
-            } else if (!RLE_repeating) {
+            } else if (!rle_repeating) {
                read_next_pixel = 1;
             }
          } else {
@@ -6024,7 +6024,7 @@ static void *stbi__tga_load(stbi__context *s, int *x, int *y, int *comp, int req
                   raw_data[j] = tga_palette[pal_idx+j];
                }
             } else if(tga_rgb16) {
-               STBI_ASSERT(tga_comp == STBI_rgb);
+               STBI_ASSERT(tga_comp == stbi_rgb);
                stbi__tga_read_rgb16(s, raw_data);
             } else {
                //   read in the data raw
@@ -6041,7 +6041,7 @@ static void *stbi__tga_load(stbi__context *s, int *x, int *y, int *comp, int req
            tga_data[i*tga_comp+j] = raw_data[j];
 
          //   in case we're in RLE mode, keep counting down
-         --RLE_count;
+         --rle_count;
       }
       //   clear my palette, if I had one
       if (tga_palette != NULL) {
@@ -6106,12 +6106,12 @@ static int stbi__psd_test(stbi__context *s)
    return r;
 }
 
-static int stbi__psd_decode_rle(stbi__context *s, stbi_uc *p, int pixelCount)
+static int stbi__psd_decode_rle(stbi__context *s, stbi_uc *p, int pixel_count)
 {
    int count, nleft, len;
 
    count = 0;
-   while ((nleft = pixelCount - count) > 0) {
+   while ((nleft = pixel_count - count) > 0) {
       len = stbi__get8(s);
       if (len == 128) {
          // No-op.
@@ -6146,8 +6146,8 @@ static int stbi__psd_decode_rle(stbi__context *s, stbi_uc *p, int pixelCount)
 
 static void *stbi__psd_load(stbi__context *s, int *x, int *y, int *comp, int req_comp, stbi__result_info *ri, int bpc)
 {
-   int pixelCount;
-   int channelCount, compression;
+   int pixel_count;
+   int channel_count, compression;
    int channel, i;
    int bitdepth;
    int w,h;
@@ -6156,31 +6156,31 @@ static void *stbi__psd_load(stbi__context *s, int *x, int *y, int *comp, int req
 
    // Check identifier
    if (stbi__get32be(s) != 0x38425053)   // "8BPS"
-      return stbi__errpuc("not PSD", "Corrupt PSD image");
+      return STBI_ERRPUC("not PSD", "Corrupt PSD image");
 
    // Check file type version.
    if (stbi__get16be(s) != 1)
-      return stbi__errpuc("wrong version", "Unsupported version of PSD image");
+      return STBI_ERRPUC("wrong version", "Unsupported version of PSD image");
 
    // Skip 6 reserved bytes.
    stbi__skip(s, 6 );
 
    // Read the number of channels (R, G, B, A, etc).
-   channelCount = stbi__get16be(s);
-   if (channelCount < 0 || channelCount > 16)
-      return stbi__errpuc("wrong channel count", "Unsupported number of channels in PSD image");
+   channel_count = stbi__get16be(s);
+   if (channel_count < 0 || channel_count > 16)
+      return STBI_ERRPUC("wrong channel count", "Unsupported number of channels in PSD image");
 
    // Read the rows and columns of the image.
    h = stbi__get32be(s);
    w = stbi__get32be(s);
 
-   if (h > STBI_MAX_DIMENSIONS) return stbi__errpuc("too large","Very large image (corrupt?)");
-   if (w > STBI_MAX_DIMENSIONS) return stbi__errpuc("too large","Very large image (corrupt?)");
+   if (h > STBI_MAX_DIMENSIONS) return STBI_ERRPUC("too large","Very large image (corrupt?)");
+   if (w > STBI_MAX_DIMENSIONS) return STBI_ERRPUC("too large","Very large image (corrupt?)");
 
    // Make sure the depth is 8 bits.
    bitdepth = stbi__get16be(s);
    if (bitdepth != 8 && bitdepth != 16)
-      return stbi__errpuc("unsupported bit depth", "PSD bit depth is not 8 or 16 bit");
+      return STBI_ERRPUC("unsupported bit depth", "PSD bit depth is not 8 or 16 bit");
 
    // Make sure the color mode is RGB.
    // Valid options are:
@@ -6193,7 +6193,7 @@ static void *stbi__psd_load(stbi__context *s, int *x, int *y, int *comp, int req
    //   8: Duotone
    //   9: Lab color
    if (stbi__get16be(s) != 3)
-      return stbi__errpuc("wrong color format", "PSD is not in RGB color format");
+      return STBI_ERRPUC("wrong color format", "PSD is not in RGB color format");
 
    // Skip the Mode Data.  (It's the palette for indexed color; other info for other modes.)
    stbi__skip(s,stbi__get32be(s) );
@@ -6210,11 +6210,11 @@ static void *stbi__psd_load(stbi__context *s, int *x, int *y, int *comp, int req
    //   1: RLE compressed
    compression = stbi__get16be(s);
    if (compression > 1)
-      return stbi__errpuc("bad compression", "PSD has an unknown compression format");
+      return STBI_ERRPUC("bad compression", "PSD has an unknown compression format");
 
    // Check size
    if (!stbi__mad3sizes_valid(4, w, h, 0))
-      return stbi__errpuc("too large", "Corrupt PSD");
+      return STBI_ERRPUC("too large", "Corrupt PSD");
 
    // Create the destination image.
 
@@ -6224,11 +6224,11 @@ static void *stbi__psd_load(stbi__context *s, int *x, int *y, int *comp, int req
    } else
       out = (stbi_uc *) stbi__malloc(4 * w*h);
 
-   if (!out) return stbi__errpuc("outofmem", "Out of memory");
-   pixelCount = w*h;
+   if (!out) return STBI_ERRPUC("outofmem", "Out of memory");
+   pixel_count = w*h;
 
    // Initialize the data to zero.
-   //memset( out, 0, pixelCount * 4 );
+   //memset( out, 0, pixel_count * 4 );
 
    // Finally, the image data.
    if (compression) {
@@ -6242,22 +6242,22 @@ static void *stbi__psd_load(stbi__context *s, int *x, int *y, int *comp, int req
 
       // The RLE-compressed data is preceded by a 2-byte data count for each row in the data,
       // which we're going to just skip.
-      stbi__skip(s, h * channelCount * 2 );
+      stbi__skip(s, h * channel_count * 2 );
 
       // Read the RLE data by channel.
       for (channel = 0; channel < 4; channel++) {
          stbi_uc *p;
 
          p = out+channel;
-         if (channel >= channelCount) {
+         if (channel >= channel_count) {
             // Fill this channel with default data.
-            for (i = 0; i < pixelCount; i++, p += 4)
+            for (i = 0; i < pixel_count; i++, p += 4)
                *p = (channel == 3 ? 255 : 0);
          } else {
             // Read the RLE data.
-            if (!stbi__psd_decode_rle(s, p, pixelCount)) {
+            if (!stbi__psd_decode_rle(s, p, pixel_count)) {
                STBI_FREE(out);
-               return stbi__errpuc("corrupt", "bad RLE data");
+               return STBI_ERRPUC("corrupt", "bad RLE data");
             }
          }
       }
@@ -6268,31 +6268,31 @@ static void *stbi__psd_load(stbi__context *s, int *x, int *y, int *comp, int req
 
       // Read the data by channel.
       for (channel = 0; channel < 4; channel++) {
-         if (channel >= channelCount) {
+         if (channel >= channel_count) {
             // Fill this channel with default data.
             if (bitdepth == 16 && bpc == 16) {
                stbi__uint16 *q = ((stbi__uint16 *) out) + channel;
                stbi__uint16 val = channel == 3 ? 65535 : 0;
-               for (i = 0; i < pixelCount; i++, q += 4)
+               for (i = 0; i < pixel_count; i++, q += 4)
                   *q = val;
             } else {
                stbi_uc *p = out+channel;
                stbi_uc val = channel == 3 ? 255 : 0;
-               for (i = 0; i < pixelCount; i++, p += 4)
+               for (i = 0; i < pixel_count; i++, p += 4)
                   *p = val;
             }
          } else {
             if (ri->bits_per_channel == 16) {    // output bpc
                stbi__uint16 *q = ((stbi__uint16 *) out) + channel;
-               for (i = 0; i < pixelCount; i++, q += 4)
+               for (i = 0; i < pixel_count; i++, q += 4)
                   *q = (stbi__uint16) stbi__get16be(s);
             } else {
                stbi_uc *p = out+channel;
                if (bitdepth == 16) {  // input bpc
-                  for (i = 0; i < pixelCount; i++, p += 4)
+                  for (i = 0; i < pixel_count; i++, p += 4)
                      *p = (stbi_uc) (stbi__get16be(s) >> 8);
                } else {
-                  for (i = 0; i < pixelCount; i++, p += 4)
+                  for (i = 0; i < pixel_count; i++, p += 4)
                      *p = stbi__get8(s);
                }
             }
@@ -6301,7 +6301,7 @@ static void *stbi__psd_load(stbi__context *s, int *x, int *y, int *comp, int req
    }
 
    // remove weird white matte from PSD
-   if (channelCount >= 4) {
+   if (channel_count >= 4) {
       if (ri->bits_per_channel == 16) {
          for (i=0; i < w*h; ++i) {
             stbi__uint16 *pixel = (stbi__uint16 *) out + 4*i;
@@ -6406,7 +6406,7 @@ static int stbi__gif_header(stbi__context *s, stbi__gif *g, int *comp, int is_in
    if (version != '7' && version != '9')    return stbi__err("not GIF", "Corrupt GIF");
    if (stbi__get8(s) != 'a')                return stbi__err("not GIF", "Corrupt GIF");
 
-   stbi__g_failure_reason = "";
+   g_stbi_g_failure_reason = "";
    g->w = stbi__get16le(s);
    g->h = stbi__get16le(s);
    g->flags = stbi__get8(s);
@@ -6459,7 +6459,7 @@ static stbi_uc *stbi__process_gif_raster(stbi__context *s, stbi__gif *g)
    // GIF89a spec: cs should correspond to number of actual pixel values, but 1-bit
    // images need to signal 2. we don't support literals >8 bits, so legal range is
    // [2,8].
-   if (lzw_cs < 2 || lzw_cs > 8) return stbi__errpuc("bad code size", "Corrupt GIF");
+   if (lzw_cs < 2 || lzw_cs > 8) return STBI_ERRPUC("bad code size", "Corrupt GIF");
    clear = 1 << lzw_cs;
    first = 1;
    codesize = lzw_cs + 1;
@@ -6506,14 +6506,14 @@ static stbi_uc *stbi__process_gif_raster(stbi__context *s, stbi__gif *g)
          return g->out;
       } else if (code <= avail) {
          if (first) {
-            return stbi__errpuc("no clear code", "Corrupt GIF");
+            return STBI_ERRPUC("no clear code", "Corrupt GIF");
          }
 
          revind = 4096;
          cur = code;
          if (code == avail) { // self-reference case
             if (oldcode < 0)
-               return stbi__errpuc("illegal code in raster", "Corrupt GIF");
+               return STBI_ERRPUC("illegal code in raster", "Corrupt GIF");
             // chase oldcode to find its first character
             cur = oldcode;
             while (cur >= clear)
@@ -6569,7 +6569,7 @@ static stbi_uc *stbi__process_gif_raster(stbi__context *s, stbi__gif *g)
             }
          }
       } else {
-         return stbi__errpuc("illegal code in raster", "Corrupt GIF");
+         return STBI_ERRPUC("illegal code in raster", "Corrupt GIF");
       }
    }
 }
@@ -6585,12 +6585,12 @@ static stbi_uc *stbi__gif_load_next(stbi__context *s, stbi__gif *g, int *comp, i
    // on first frame, any non-written pixels get the background colour (non-transparent)
    first_frame = 0;
    if (g->out == 0) {
-      if (!stbi__gif_header(s, g, comp,0)) return 0; // stbi__g_failure_reason set by stbi__gif_header
+      if (!stbi__gif_header(s, g, comp,0)) return 0; // g_stbi_g_failure_reason set by stbi__gif_header
       if (!stbi__mad3sizes_valid(4, g->w, g->h, 0))
-         return stbi__errpuc("too large", "GIF image is too large");
+         return STBI_ERRPUC("too large", "GIF image is too large");
       g->out = (stbi_uc *) stbi__malloc(4 * g->w * g->h);
       if (!g->out)
-         return stbi__errpuc("outofmem", "Out of memory");
+         return STBI_ERRPUC("outofmem", "Out of memory");
 
       first_frame = 1;
       memset(g->out, 0, 4 * g->w * g->h); // clear to transparent
@@ -6631,7 +6631,7 @@ static stbi_uc *stbi__gif_load_next(stbi__context *s, stbi__gif *g, int *comp, i
             w = stbi__get16le(s);
             h = stbi__get16le(s);
             if (((x + w) > (g->w)) || ((y + h) > (g->h)))
-               return stbi__errpuc("bad Image Descriptor", "Corrupt GIF");
+               return STBI_ERRPUC("bad Image Descriptor", "Corrupt GIF");
 
             g->line_size = g->w * 4;
             g->start_x = x * 4;
@@ -6664,7 +6664,7 @@ static stbi_uc *stbi__gif_load_next(stbi__context *s, stbi__gif *g, int *comp, i
             } else if (g->flags & 0x80) {
                g->color_table = (stbi_uc *) g->pal;
             } else
-               return stbi__errpuc("missing color table", "Corrupt GIF");
+               return STBI_ERRPUC("missing color table", "Corrupt GIF");
 
             // if we have a background color set and no transparent color, first frame should clear to background
             // first frame needs to initialize the image
@@ -6707,7 +6707,7 @@ static stbi_uc *stbi__gif_load_next(stbi__context *s, stbi__gif *g, int *comp, i
             return (stbi_uc *) s; // using '1' causes warning on some compilers
 
          default:
-            return stbi__errpuc("unknown code", "Corrupt GIF");
+            return STBI_ERRPUC("unknown code", "Corrupt GIF");
       }
    }
 }
@@ -6739,11 +6739,11 @@ static void *stbi__load_gif_main(stbi__context *s, int **delays, int *x, int *y,
       *delays = NULL;
 
    if (!stbi__gif_test(s))
-      return stbi__errpuc("not GIF", "Image is not a GIF.");
+      return STBI_ERRPUC("not GIF", "Image is not a GIF.");
 
    g = (stbi__gif *) stbi__malloc(sizeof(*g));
    if (!g)
-      return stbi__errpuc("outofmem", "Out of memory");
+      return STBI_ERRPUC("outofmem", "Out of memory");
    memset(g, 0, sizeof(*g));
 
    for (;;) {
@@ -6808,7 +6808,7 @@ static void *stbi__load_gif_main(stbi__context *s, int **delays, int *x, int *y,
          (*delays)[i] = frames->delay;
       if (out) {
          memcpy(out + i*stride, frames + 1, stride);
-         if (stbi__vertically_flip_on_load) {
+         if (STBI_VERTICALLY_FLIP_ON_LOAD) {
             stbi__vertical_flip(out + i*stride, g->w, g->h, 4);
          }
       }
@@ -6838,7 +6838,7 @@ static void *stbi__gif_load(stbi__context *s, int *x, int *y, int *comp, int req
    stbi_uc *u = 0;
    stbi__gif *g = (stbi__gif *) stbi__malloc(sizeof(*g));
    if (!g)
-      return stbi__errpuc("outofmem", "Out of memory");
+      return STBI_ERRPUC("outofmem", "Out of memory");
 
    memset(g, 0, sizeof(*g));
 
@@ -6866,7 +6866,7 @@ static void *stbi__gif_load(stbi__context *s, int *x, int *y, int *comp, int req
 static int stbi__gif_info(stbi__context *s, stbi_info_res *res)
 {
    if (stbi__gif_info_raw(s,&res->x,&res->y,&res->comp)) {
-      res->type = STBI_type_gif;
+      res->type = stbi_type_gif;
       return 1;
    }
    return 0;
@@ -7019,16 +7019,16 @@ static float *stbi__hdr_load(stbi__context *s, int *x, int *y, int *comp, int re
    stbi_uc *scanline = NULL;
    float *hdr_data;
    int isrle;
-   const char *headerToken;
+   const char *header_token;
    STBI_NOTUSED(ri);
 
    if (req_comp < 0 || req_comp > 4)
-      return stbi__errpf("bad req_comp", "Invalid number of required components");
+      return STBI_ERRPF("bad req_comp", "Invalid number of required components");
 
    // Check identifier
-   headerToken = stbi__hdr_gettoken(s,buffer);
-   if (strcmp(headerToken, "#?RADIANCE") != 0 && strcmp(headerToken, "#?RGBE") != 0)
-      return stbi__errpf("not HDR", "Corrupt HDR image");
+   header_token = stbi__hdr_gettoken(s,buffer);
+   if (strcmp(header_token, "#?RADIANCE") != 0 && strcmp(header_token, "#?RGBE") != 0)
+      return STBI_ERRPF("not HDR", "Corrupt HDR image");
 
    // Parse header
    for(;;) {
@@ -7037,21 +7037,21 @@ static float *stbi__hdr_load(stbi__context *s, int *x, int *y, int *comp, int re
       if (strcmp(token, "FORMAT=32-bit_rle_rgbe") == 0) valid = 1;
    }
 
-   if (!valid)    return stbi__errpf("unsupported format", "Unsupported HDR format");
+   if (!valid)    return STBI_ERRPF("unsupported format", "Unsupported HDR format");
 
    // Parse width and height
    // can't use sscanf() if we're not using stdio!
    token = stbi__hdr_gettoken(s,buffer);
-   if (strncmp(token, "-Y ", 3))  return stbi__errpf("unsupported data layout", "Unsupported HDR format");
+   if (strncmp(token, "-yy ", 3))  return STBI_ERRPF("unsupported data layout", "Unsupported HDR format");
    token += 3;
    height = (int) strtol(token, &token, 10);
    while (*token == ' ') ++token;
-   if (strncmp(token, "+X ", 3))  return stbi__errpf("unsupported data layout", "Unsupported HDR format");
+   if (strncmp(token, "+X ", 3))  return STBI_ERRPF("unsupported data layout", "Unsupported HDR format");
    token += 3;
    width = (int) strtol(token, NULL, 10);
 
    if (width <= 0 || width > STBI_MAX_DIMENSIONS || height <= 0 || height > STBI_MAX_DIMENSIONS) {
-      return stbi__errpf("invalid size","Invalid image size (corrupt?)");
+      return STBI_ERRPF("invalid size","Invalid image size (corrupt?)");
    }
 
    *x = width;
@@ -7061,12 +7061,12 @@ static float *stbi__hdr_load(stbi__context *s, int *x, int *y, int *comp, int re
    if (req_comp == 0) req_comp = 3;
 
    if (!stbi__mad4sizes_valid(width, height, req_comp, sizeof(float), 0))
-      return stbi__errpf("too large", "HDR image is too large");
+      return STBI_ERRPF("too large", "HDR image is too large");
 
    // Read data
    hdr_data = (float *) stbi__malloc_mad4(width, height, req_comp, sizeof(float), 0);
    if (!hdr_data)
-      return stbi__errpf("outofmem", "Out of memory");
+      return STBI_ERRPF("outofmem", "Out of memory");
 
    // for sizes where it's legal, assume RLE unless proven otherwise
    isrle = (width >= 8 && width < 32768);
@@ -7074,7 +7074,7 @@ static float *stbi__hdr_load(stbi__context *s, int *x, int *y, int *comp, int re
       scanline = (stbi_uc *) stbi__malloc_mad2(width, 4, 0);
       if (!scanline) {
          STBI_FREE(hdr_data);
-         return stbi__errpf("outofmem", "Out of memory");
+         return STBI_ERRPF("outofmem", "Out of memory");
       }
    }
 
@@ -7112,7 +7112,7 @@ static int stbi__hdr_info(stbi__context *s, stbi_info_res *res)
        return 0;
    }
    token = stbi__hdr_gettoken(s,buffer);
-   if (strncmp(token, "-Y ", 3)) {
+   if (strncmp(token, "-yy ", 3)) {
        stbi__rewind( s );
        return 0;
    }
@@ -7126,7 +7126,7 @@ static int stbi__hdr_info(stbi__context *s, stbi_info_res *res)
    token += 3;
    x = (int) strtol(token, NULL, 10);
 
-   res->type = STBI_type_hdr;
+   res->type = stbi_type_hdr;
    res->x = x;
    res->y = y;
    res->comp = 3;
@@ -7147,7 +7147,7 @@ static int stbi__bmp_info(stbi__context *s, stbi_info_res *res)
       stbi__rewind( s );
       return 0;
    }
-   res->type = STBI_type_bmp;
+   res->type = stbi_type_bmp;
    res->x = s->img_x;
    res->y = s->img_y;
    if (info.bpp == 24 && info.ma == 0xff000000)
@@ -7161,7 +7161,7 @@ static int stbi__bmp_info(stbi__context *s, stbi_info_res *res)
 #ifndef STBI_NO_PSD
 static int stbi__psd_info(stbi__context *s, stbi_info_res *res)
 {
-   int channelCount, depth, x, y;
+   int channel_count, depth, x, y;
    if (stbi__get32be(s) != 0x38425053) {
        stbi__rewind( s );
        return 0;
@@ -7171,8 +7171,8 @@ static int stbi__psd_info(stbi__context *s, stbi_info_res *res)
        return 0;
    }
    stbi__skip(s, 6);
-   channelCount = stbi__get16be(s);
-   if (channelCount < 0 || channelCount > 16) {
+   channel_count = stbi__get16be(s);
+   if (channel_count < 0 || channel_count > 16) {
        stbi__rewind( s );
        return 0;
    }
@@ -7187,7 +7187,7 @@ static int stbi__psd_info(stbi__context *s, stbi_info_res *res)
        stbi__rewind( s );
        return 0;
    }
-   res->type = STBI_type_psd;
+   res->type = stbi_type_psd;
    res->x = x;
    res->y = y;
    res->comp = 4;
@@ -7308,8 +7308,8 @@ static void *stbi__pnm_load(stbi__context *s, int *x, int *y, int *comp, int req
    if (ri->bits_per_channel == 0)
       return 0;
 
-   if (s->img_y > STBI_MAX_DIMENSIONS) return stbi__errpuc("too large","Very large image (corrupt?)");
-   if (s->img_x > STBI_MAX_DIMENSIONS) return stbi__errpuc("too large","Very large image (corrupt?)");
+   if (s->img_y > STBI_MAX_DIMENSIONS) return STBI_ERRPUC("too large","Very large image (corrupt?)");
+   if (s->img_x > STBI_MAX_DIMENSIONS) return STBI_ERRPUC("too large","Very large image (corrupt?)");
 
    *x = s->img_x;
    *y = s->img_y;
@@ -7318,15 +7318,15 @@ static void *stbi__pnm_load(stbi__context *s, int *x, int *y, int *comp, int req
    bpv = ri->bits_per_channel / 8;
 
    if (!stbi__mad4sizes_valid(s->img_n, s->img_x, s->img_y, bpv, 0))
-      return stbi__errpuc("too large", "PNM too large");
+      return STBI_ERRPUC("too large", "PNM too large");
 
    out = (stbi_uc *) stbi__malloc_mad4(s->img_n, s->img_x, s->img_y, bpv, 0);
-   if (!out) return stbi__errpuc("outofmem", "Out of memory");
+   if (!out) return STBI_ERRPUC("outofmem", "Out of memory");
    nvals = s->img_n * s->img_x * s->img_y;
    if (!isascii) {
       if (!stbi__getn(s, out, nvals * bpv)) {
          STBI_FREE(out);
-         return stbi__errpuc("bad PNM", "PNM file truncated");
+         return STBI_ERRPUC("bad PNM", "PNM file truncated");
       }
    } else {
       char c = (char) stbi__get8(s);
@@ -7383,7 +7383,7 @@ static int stbi__pnm_info(stbi__context *s, stbi_info_res *res)
    int maxv;
    int bits = stbi__pnm_info_internal(s, &res->x, &res->y, &res->comp, &maxv, NULL);
    if (bits) {
-      res->type = STBI_type_pnm;
+      res->type = stbi_type_pnm;
       res->is_16_bit = bits == 16;
       return 1;
    } else {
@@ -7430,7 +7430,7 @@ static stbi_info_res stbi__info2_main(stbi__context *s)
    if (stbi__tga_info(s, &res)) return res;
    #endif
 
-   res.type = STBI_type_unsupported;
+   res.type = stbi_type_unsupported;
    stbi__err("unknown image type", "Image not of any known type, or corrupt");
    return res;
 }
@@ -7438,7 +7438,7 @@ static stbi_info_res stbi__info2_main(stbi__context *s)
 static int stbi__info_main(stbi__context *s, int *x, int *y, int *comp)
 {
    stbi_info_res res = stbi__info2_main(s);
-   if (res.type == STBI_type_unsupported) return 0;
+   if (res.type == stbi_type_unsupported) return 0;
    if (x) *x = res.x;
    if (y) *y = res.y;
    if (comp) *comp = res.comp;
@@ -7511,7 +7511,7 @@ STBIDEF int stbi_is_16_bit_from_file(FILE *f)
    r = stbi__info2_main(&s);
    stbi__stop(&s);
    fseek(f,pos,SEEK_SET);
-   return r.type != STBI_type_unsupported && r.is_16_bit;
+   return r.type != stbi_type_unsupported && r.is_16_bit;
 }
 #endif // !STBI_NO_STDIO
 
@@ -7552,7 +7552,7 @@ STBIDEF int stbi_is_16_bit_from_memory(stbi_uc const *buffer, int len)
    stbi_info_res r;
    stbi__start_mem(&s,buffer,len);
    r = stbi__info2_main(&s);
-   return r.type != STBI_type_unsupported && r.is_16_bit;
+   return r.type != stbi_type_unsupported && r.is_16_bit;
 }
 
 STBIDEF int stbi_is_16_bit_from_callbacks(stbi_io_callbacks const *c, void *user)
@@ -7562,7 +7562,7 @@ STBIDEF int stbi_is_16_bit_from_callbacks(stbi_io_callbacks const *c, void *user
    stbi__start_callbacks(&s, (stbi_io_callbacks *) c, user);
    r = stbi__info2_main(&s);
    stbi__stop(&s);
-   return r.type != STBI_type_unsupported && r.is_16_bit;
+   return r.type != stbi_type_unsupported && r.is_16_bit;
 }
 
 #endif // STB_IMAGE_IMPLEMENTATION
@@ -7655,7 +7655,7 @@ STBIDEF int stbi_is_16_bit_from_callbacks(stbi_io_callbacks const *c, void *user
       1.43  (2014-07-15)
               fix MSVC-only compiler problem in code changed in 1.42
       1.42  (2014-07-09)
-              don't define _CRT_SECURE_NO_WARNINGS (affects user code)
+              don't define CRT_SECURE_NO_WARNINGS (affects user code)
               fixes to stbi__cleanup_jpeg path
               added STBI_ASSERT to avoid requiring assert.h
       1.41  (2014-06-25)
@@ -7715,7 +7715,7 @@ STBIDEF int stbi_is_16_bit_from_callbacks(stbi_io_callbacks const *c, void *user
               stbi_info support from Jetro Lauha
               GIF support from Jean-Marc Lienher
               iPhone PNG-extensions from James Brown
-              warning-fixes from Nicolas Schulz and Janez Zemva (i.stbi__err. Janez (U+017D)emva)
+              warning-fixes from Nicolas Schulz and Janez Zemva (i.stbi__err. Janez (u+017D)emva)
       1.21    fix use of 'stbi_uc' in header (reported by jon blow)
       1.20    added support for Softimage PIC, by Tom Seddon
       1.19    bug in interlaced PNG corruption check (found by ryg)
