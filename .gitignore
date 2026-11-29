@@ -8,7 +8,7 @@ build/
 # Windows
 Thumbs.db
 .DS_Store
-build.log
+*.log
 
 # Raster tiles and binary outputs (not tracked)
 *.png

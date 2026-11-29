@@ -8,22 +8,22 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
-struct HttpRes {
+struct http_res {
     bool ok;
     long status;
     std::vector<uint8_t> data;
 };
 
-class HttpClient {
+class http_client {
 public:
-    explicit HttpClient(const std::string& proxy = "", const std::string& userAgent = "");
-    ~HttpClient();
-    HttpRes getFileBytes(const std::string& url, int retry);
+    explicit http_client(const std::string& proxy = "", const std::string& user_agent = "");
+    ~http_client();
+    http_res get_file_bytes(const std::string& url, int retry);
 private:
-    struct PConn { SOCKET sock; std::string host; int port; };
+    struct p_conn { SOCKET sock; std::string host; int port; };
 
-    std::string m_ua;
-    std::string m_proxy;
-    std::map<std::string, PConn> m_pool;
-    std::mutex m_mtx;
+    std::string ua_;
+    std::string proxy_;
+    std::map<std::string, p_conn> pool_;
+    std::mutex mtx_;
 };

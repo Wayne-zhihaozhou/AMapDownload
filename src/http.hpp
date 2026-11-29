@@ -22,8 +22,8 @@ public:
 private:
     struct p_conn { SOCKET sock; std::string host; int port; };
 
-    std::string m_ua_;
-    std::string m_proxy_;
-    std::map<std::string, p_conn> m_pool_;
-    std::mutex m_mtx_;
+    std::string ua_;
+    std::string proxy_;
+    std::map<std::string, p_conn> pool_;
+    std::mutex mtx_;
 };

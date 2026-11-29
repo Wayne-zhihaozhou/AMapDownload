@@ -14,7 +14,7 @@ public:
     std::string output(const std::string& dir, const std::string& name, const std::string& format);
     void destroy();
 private:
-    std::vector<uint8_t> m_canvas_;
-    int m_w_ = 0, m_h_ = 0;
-    std::mutex m_mtx_;
+    std::vector<uint8_t> canvas_;
+    int w_ = 0, h_ = 0;
+    std::mutex mtx_;
 };

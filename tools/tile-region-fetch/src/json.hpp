@@ -4,41 +4,41 @@
 #include <map>
 #include <stdexcept>
 
-class JsonValue {
+class json_value {
 public:
-    enum class Type { Null, Bool, Num, Str, Arr, Obj };
+    enum class type { null, boolean, num, str, arr, obj };
 
-    Type type = Type::Null;
-    bool bval = false;
-    double num = 0;
-    std::string sval;
-    std::vector<JsonValue> arr;
-    std::map<std::string, JsonValue> obj;
+    type kind_ = type::null;
+    bool bval_ = false;
+    double num_ = 0;
+    std::string sval_;
+    std::vector<json_value> arr_;
+    std::map<std::string, json_value> obj_;
 
-    bool isObj() const { return type == Type::Obj; }
-    bool isArr() const { return type == Type::Arr; }
-    bool isStr() const { return type == Type::Str; }
-    bool isNum() const { return type == Type::Num; }
+    bool is_obj() const { return kind_ == type::obj; }
+    bool is_arr() const { return kind_ == type::arr; }
+    bool is_str() const { return kind_ == type::str; }
+    bool is_num() const { return kind_ == type::num; }
 
-    const JsonValue* member(const std::string& key) const {
-        auto it = obj.find(key);
-        return it == obj.end() ? nullptr : &it->second;
+    const json_value* member(const std::string& key) const {
+        auto it = obj_.find(key);
+        return it == obj_.end() ? nullptr : &it->second;
     }
-    const JsonValue& at(const std::string& key) const {
-        static const JsonValue nullVal;
-        auto it = obj.find(key);
-        if (it == obj.end()) return nullVal;
+    const json_value& at(const std::string& key) const {
+        static const json_value null_val;
+        auto it = obj_.find(key);
+        if (it == obj_.end()) return null_val;
         return it->second;
     }
-    bool asBool(bool def = false) const { return type == Type::Bool ? bval : def; }
-    double asNum(double def = 0) const { return type == Type::Num ? num : def; }
-    std::string asStr() const { return type == Type::Str ? sval : std::string(); }
+    bool as_bool(bool def = false) const { return kind_ == type::boolean ? bval_ : def; }
+    double as_num(double def = 0) const { return kind_ == type::num ? num_ : def; }
+    std::string as_str() const { return kind_ == type::str ? sval_ : std::string(); }
 
-    static JsonValue parse(const std::string& text);
-    std::string toJson(int indent = 0) const;
+    static json_value parse(const std::string& text);
+    std::string to_json(int indent = 0) const;
 };
 
-class JsonParseError : public std::runtime_error {
+class json_parse_error : public std::runtime_error {
 public:
-    explicit JsonParseError(const std::string& m) : std::runtime_error(m) {}
+    explicit json_parse_error(const std::string& m) : std::runtime_error(m) {}
 };

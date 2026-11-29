@@ -243,14 +243,14 @@ std::string header_to_lower(const std::string& v) {
 }
 
 http_client::http_client(const std::string& proxy, const std::string& user_agent)
-: m_ua_(user_agent.empty() ? "Mozilla/5.0 (Windows 10; map-download)" : user_agent), m_proxy_(proxy) {
+: ua_(user_agent.empty() ? "Mozilla/5.0 (Windows 10; map-download)" : user_agent), proxy_(proxy) {
     ensure_wsa();
 }
 
 http_client::~http_client() {
-    std::lock_guard<std::mutex> lk(m_mtx_);
-    for (auto& kv : m_pool_) closesocket(kv.second.sock);
-    m_pool_.clear();
+    std::lock_guard<std::mutex> lk(mtx_);
+    for (auto& kv : pool_) closesocket(kv.second.sock);
+    pool_.clear();
 }
 
 http_res http_client::get_file_bytes(const std::string& url0, int retry) {
@@ -262,8 +262,8 @@ http_res http_client::get_file_bytes(const std::string& url0, int retry) {
         for (int redir = 0; redir < 8 && !url.empty(); ++redir) {
             std::string scheme, host, path; int port = 80;
             if (!parse_url(url, scheme, host, port, path)) break;
-            bool use_proxy = !m_proxy_.empty();
-            std::string proxy_host = m_proxy_; int proxy_port = 80;
+            bool use_proxy = !proxy_.empty();
+            std::string proxy_host = proxy_; int proxy_port = 80;
             if (use_proxy) {
                 size_t colon = proxy_host.rfind(':');
                 if (colon != std::string::npos && colon + 1 < proxy_host.size()) {
@@ -275,15 +275,15 @@ http_res http_client::get_file_bytes(const std::string& url0, int retry) {
 
             SOCKET sock;
             {
-                std::lock_guard<std::mutex> lk(m_mtx_);
-                auto it = m_pool_.find(conn_key);
-                if (it != m_pool_.end() && it->second.sock != INVALID_SOCKET) {
+                std::lock_guard<std::mutex> lk(mtx_);
+                auto it = pool_.find(conn_key);
+                if (it != pool_.end() && it->second.sock != INVALID_SOCKET) {
                     sock = it->second.sock;
                 } else {
                     sock = connect_to(host, port, proxy_host, proxy_port, use_proxy);
                     if (sock == INVALID_SOCKET) break;
                     p_conn c{}; c.sock = sock; c.host = host; c.port = port;
-                    m_pool_[conn_key] = c;
+                    pool_[conn_key] = c;
                 }
             }
 
@@ -295,7 +295,7 @@ http_res http_client::get_file_bytes(const std::string& url0, int retry) {
                 req = "GET " + path + " HTTP/1.1\r\n";
                 req += "Host: " + host + ":" + std::to_string(port) + "\r\n";
             }
-            req += "User-Agent: " + m_ua_ + "\r\n";
+            req += "User-Agent: " + ua_ + "\r\n";
             req += "Accept: */*\r\n";
             req += "Connection: keep-alive\r\n\r\n";
             long status = 0; std::string header_block; std::vector<uint8_t> body;
@@ -305,10 +305,10 @@ http_res http_client::get_file_bytes(const std::string& url0, int retry) {
             bool server_close = (conn_hdr == "close" || conn_hdr == "terminate");
 
             if (!got || server_close) {
-                std::lock_guard<std::mutex> lk(m_mtx_);
-                auto it = m_pool_.find(conn_key);
-                if (it != m_pool_.end() && it->second.sock != INVALID_SOCKET) closesocket(it->second.sock);
-                m_pool_.erase(conn_key);
+                std::lock_guard<std::mutex> lk(mtx_);
+                auto it = pool_.find(conn_key);
+                if (it != pool_.end() && it->second.sock != INVALID_SOCKET) closesocket(it->second.sock);
+                pool_.erase(conn_key);
             }
 
             if (!got) break;

@@ -1,7 +1,7 @@
 #include "regiondb.hpp"
 #include "task.hpp"
 
-static const std::string kConfigPath = "amap-region-simplified.json";
+static const std::string config_path = "amap-region-simplified.json";
 #include <iostream>
 #include <string>
 #include <vector>
@@ -12,7 +12,7 @@ static const std::string kConfigPath = "amap-region-simplified.json";
 
 static std::string trim(const std::string& s){ size_t a=0,b=s.size(); while(a<b&&isspace((unsigned char)s[a]))a++; while(b>a&&isspace((unsigned char)s[b-1]))b--; return s.substr(a,b-a); }
 
-static std::string ansiToUtf8(const std::string& s){
+static std::string ansi_to_utf8(const std::string& s){
     if (s.empty()) return s;
     int cp = GetACP();
     int wn = MultiByteToWideChar(cp, 0, s.c_str(), -1, nullptr, 0);
@@ -27,7 +27,7 @@ static std::string ansiToUtf8(const std::string& s){
     return us;
 }
 
-static void printUsage(){
+static void print_usage(){
     std::cout <<
     "地图瓦片合并整图工具 (C++ CLI)\n\n"
     "用法:\n"
@@ -42,24 +42,24 @@ static void printUsage(){
     "  -h,--help                显示此帮助\n\n";
 }
 
-static std::vector<std::string> splitComma(const std::string& s){
+static std::vector<std::string> split_comma(const std::string& s){
     std::vector<std::string> out; std::stringstream ss(s); std::string t;
     while (std::getline(ss, t, ',')) out.push_back(trim(t));
     return out;
 }
 
-struct MergeArgs {
+struct merge_args {
     std::string in = "tiles";
     std::string out = "";
     int minz=-1, maxz=-1;
-    bool haveBbox=false; double bbox[4]={0,0,0,0};
+    bool have_bbox=false; double bbox[4]={0,0,0,0};
     std::string region;
     int threads=0;
 };
 
-static bool parseMergeArgs(int argc, char** argv, MergeArgs& a){
+static bool parse_merge_args(int argc, char** argv, merge_args& a){
     std::vector<std::string> av(argv+1, argv+argc);
-    for (auto& arg : av) arg = ansiToUtf8(arg);
+    for (auto& arg : av) arg = ansi_to_utf8(arg);
     auto next = [&](int& i, const std::string& s){
         if (i+1 >= (int)av.size()){ std::cerr << "缺少参数: " << s << "\n"; exit(2); }
         return av[++i];
@@ -70,7 +70,7 @@ static bool parseMergeArgs(int argc, char** argv, MergeArgs& a){
         else if (s=="--out") a.out=next(i,s);
         else if (s=="--minz") a.minz=std::stoi(next(i,s));
         else if (s=="--maxz") a.maxz=std::stoi(next(i,s));
-        else if (s=="--bbox"){ auto v=splitComma(next(i,s)); if(v.size()!=4){std::cerr<<"--bbox需要4个数\n";return false;} for(int k=0;k<4;k++)a.bbox[k]=std::stod(v[k]); a.haveBbox=true; }
+        else if (s=="--bbox"){ auto v=split_comma(next(i,s)); if(v.size()!=4){std::cerr<<"--bbox需要4个数\n";return false;} for(int k=0;k<4;k++)a.bbox[k]=std::stod(v[k]); a.have_bbox=true; }
         else if (s=="--region") a.region=next(i,s);
         else if (s=="--threads") a.threads=std::stoi(next(i,s));
         else if (s=="-h"||s=="--help"){ return false; }
@@ -79,11 +79,11 @@ static bool parseMergeArgs(int argc, char** argv, MergeArgs& a){
     return true;
 }
 
-static int runMerge(int argc, char** argv){
+static int run_merge(int argc, char** argv){
     for (int i = 1; i < argc; ++i)
-        if (std::string(argv[i]) == "-h" || std::string(argv[i]) == "--help"){ printUsage(); return 0; }
-    MergeArgs a;
-    if (!parseMergeArgs(argc, argv, a)) return 1;
+        if (std::string(argv[i]) == "-h" || std::string(argv[i]) == "--help"){ print_usage(); return 0; }
+    merge_args a;
+    if (!parse_merge_args(argc, argv, a)) return 1;
     if (a.minz<0||a.maxz<0){ std::cerr << "错误: 需要 --minz/--maxz\n"; return 2; }
 
     download_config cfg;
@@ -92,17 +92,17 @@ static int runMerge(int argc, char** argv){
     cfg.threads = a.threads;
     cfg.log = [](const std::string& s){ std::cout << "[tile-merge] " << s << "\n"; std::cout.flush(); };
 
-    if (!a.haveBbox && !a.region.empty()){
+    if (!a.have_bbox && !a.region.empty()){
         const regiondb::region* reg = regiondb::find(a.region);
         if (reg){
             a.bbox[0]=reg->min_lng; a.bbox[1]=reg->min_lat; a.bbox[2]=reg->max_lng; a.bbox[3]=reg->max_lat;
-            a.haveBbox=true;
+            a.have_bbox=true;
             std::cout << "[tile-merge] 区域边界: " << reg->name << " (" << reg->min_lng << "," << reg->min_lat << "~" << reg->max_lng << "," << reg->max_lat << ")\n";
         } else {
             std::cerr << "配置中未找到区域: " << a.region << "(请提供 --bbox 或确保 amap-region-simplified.json 包含该区域)\n"; return 2;
         }
     }
-    if (!a.haveBbox){ std::cerr << "错误: 需要 --bbox 或 --region\n"; return 2; }
+    if (!a.have_bbox){ std::cerr << "错误: 需要 --bbox 或 --region\n"; return 2; }
 
     lng_lat_point corners[4]={{a.bbox[0],a.bbox[1]},{a.bbox[2],a.bbox[1]},{a.bbox[2],a.bbox[3]},{a.bbox[0],a.bbox[3]}};
     std::vector<mercator_point> pts;
@@ -110,22 +110,22 @@ static int runMerge(int argc, char** argv){
     map_polygon poly; poly.path = pts;
     std::vector<map_polygon> polys{poly};
 
-    long errorsTotal=0;
+    long errors_total=0;
     for (int z=a.minz;z<=a.maxz;++z){
         layer_inst inst = task::calc_layer_inst(z, polys, cfg);
         if (inst.real_count==0){ std::cout << "[tile-merge] 第"<<z<<"级在区域内无瓦片，跳过\n"; continue; }
-        errorsTotal += inst.real_count;
+        errors_total += inst.real_count;
         std::string path = task::merge_layer(inst, cfg);
         (void)path;
     }
-    std::cout << "[tile-merge] 合并完成：共处理 " << errorsTotal << " 片\n";
+    std::cout << "[tile-merge] 合并完成：共处理 " << errors_total << " 片\n";
     return 0;
 }
 
 int main(int argc, char** argv){
     std::string first = argc >= 2 ? argv[1] : "";
-    if (first=="-h"||first=="--help"){ printUsage(); return 0; }
-    if (argc < 2){ printUsage(); return 0; }
-    regiondb::load(kConfigPath);
-    return runMerge(argc, argv);
+    if (first=="-h"||first=="--help"){ print_usage(); return 0; }
+    if (argc < 2){ print_usage(); return 0; }
+    regiondb::load(config_path);
+    return run_merge(argc, argv);
 }

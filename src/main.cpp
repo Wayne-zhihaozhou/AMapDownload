@@ -1,7 +1,7 @@
 #include "regiondb.hpp"
 #include "task.hpp"
 
-static const std::string k_config_path = "amap-region-simplified.json";
+static const std::string config_path = "amap-region-simplified.json";
 #include <iostream>
 #include <string>
 #include <vector>
@@ -168,7 +168,7 @@ static void download_stage(std::vector<layer_inst>& layers, download_config& cfg
 int main(int argc, char** argv){
     if (argc < 2){ print_usage(); return 0; }
     std::string first = argv[1];
-    regiondb::load(k_config_path);
+    regiondb::load(config_path);
     if (first=="-h"||first=="--help"){ print_usage(); return 0; }
     if (first!="download"){ print_usage(); return 1; }
 

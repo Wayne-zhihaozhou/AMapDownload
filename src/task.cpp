@@ -202,8 +202,8 @@ std::map<std::string, error_tile> download_layer(layer_inst& inst, const downloa
 std::map<std::string, error_tile> error_retry(layer_inst& inst, std::map<std::string, error_tile>& errors, const download_config& cfg){
     int type = cfg.error_handler_type;
     if (type == 0) return errors;
-    const int k_max_rounds_type1 = 64;
-    int max_rounds = (type == 2) ? std::max(1, cfg.retry_passes) : k_max_rounds_type1;
+    const int max_rounds_type1 = 64;
+    int max_rounds = (type == 2) ? std::max(1, cfg.retry_passes) : max_rounds_type1;
     int round = 0;
     while (!errors.empty()){
         if (round >= max_rounds) break;

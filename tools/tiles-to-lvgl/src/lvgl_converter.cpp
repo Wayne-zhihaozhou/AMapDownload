@@ -31,19 +31,19 @@
 
 namespace fs = std::filesystem;
 
-struct Options {
-    std::string folderPath;
-    std::string outputPath;
-    bool        showHelp     = false;
+struct options {
+    std::string folder_path;
+    std::string output_path;
+    bool        show_help     = false;
 };
 
-static const int       MAX_WORKERS       = 16;
+static const int       max_workers       = 16;
 
-struct Task { size_t start; size_t len; int ok = 0; };
+struct task_item { size_t start; size_t len; int ok = 0; };
 
 /* ---- argument parsing -------------------------------------------------- */
 
-static void printUsage(std::FILE *w)
+static void print_usage(std::FILE *w)
 {
     std::fprintf(w, "tiles-to-lvgl - convert PNG map tiles into LVGL binary images (.bin)\n\n");
     std::fprintf(w, "Usage:\n");
@@ -58,28 +58,28 @@ static void printUsage(std::FILE *w)
     std::fprintf(w, "Exit codes: 0 = all converted, 1 = some errors, 2 = usage/argument error.\n");
 }
 
-static Options parseArgs(int argc, char **argv)
+static options parse_args(int argc, char **argv)
 {
-    Options o;
-    int positionalCount = 0;
+    options o;
+    int positional_count = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "-h" || a == "--help") {
-            o.showHelp = true;
+            o.show_help = true;
         } else if (a == "--output" || a == "-o") {
             if (i + 1 >= argc) throw std::runtime_error(std::string(a) + " requires a value.");
-            o.outputPath = argv[++i];
+            o.output_path = argv[++i];
         } else if (!a.empty() && a[0] == '-') {
             /* Accept both single and double dash forms for friendliness. */
             std::string inner = a.substr(1);
-            if (inner == "h" || inner == "help") { o.showHelp = true; continue; }
+            if (inner == "h" || inner == "help") { o.show_help = true; continue; }
             throw std::runtime_error("Unknown option: " + a);
         } else {
-            if (positionalCount == 0) { o.folderPath = a; ++positionalCount; }
+            if (positional_count == 0) { o.folder_path = a; ++positional_count; }
             else throw std::runtime_error("Unexpected argument: " + a);
         }
     }
-    if (!o.showHelp && positionalCount == 0)
+    if (!o.show_help && positional_count == 0)
         throw std::runtime_error("Missing required <inputFolder> argument.");
     return o;
 }
@@ -88,7 +88,7 @@ static Options parseArgs(int argc, char **argv)
 
 /* A subfolder is traversed only when its name parses as an integer >= 0,
  * matching the original int.TryParse(name) && n >= 0 rule. */
-static bool isNumericDir(const std::string &name)
+static bool is_numeric_dir(const std::string &name)
 {
     if (name.empty()) return false;
     const char *s = name.c_str();
@@ -98,7 +98,7 @@ static bool isNumericDir(const std::string &name)
     return v >= 0 && v <= 2147483647LL;
 }
 
-static bool hasPngExtension(const std::string &ext)
+static bool has_png_extension(const std::string &ext)
 {
     /* ext includes the leading dot, e.g. ".png"; compare case-insensitively. */
     return ext.size() == 4 &&
@@ -107,17 +107,17 @@ static bool hasPngExtension(const std::string &ext)
            (ext[3] == 'g' || ext[3] == 'G');
 }
 
-static void collectTiles(const fs::path &dir, std::vector<std::string> &out)
+static void collect_tiles(const fs::path &dir, std::vector<std::string> &out)
 {
     std::error_code ec;
     for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
         const fs::directory_entry &entry = *it;
         fs::file_status st = entry.status(ec);
         if (st.type() == fs::file_type::directory) {
-            if (isNumericDir(entry.path().filename().string()))
-                collectTiles(entry.path(), out);
+            if (is_numeric_dir(entry.path().filename().string()))
+                collect_tiles(entry.path(), out);
         } else if (st.type() == fs::file_type::regular) {
-            if (hasPngExtension(entry.path().extension().string()))
+            if (has_png_extension(entry.path().extension().string()))
                 out.push_back(entry.path().string());
         }
     }
@@ -125,28 +125,28 @@ static void collectTiles(const fs::path &dir, std::vector<std::string> &out)
 
 /* ---- per-tile conversion ---------------------------------------------- */
 
-static bool writeBin(const std::string &outPath, const unsigned char *data, size_t size)
+static bool write_bin(const std::string &out_path, const unsigned char *data, size_t size)
 {
-    std::FILE *f = std::fopen(outPath.c_str(), "wb");
+    std::FILE *f = std::fopen(out_path.c_str(), "wb");
     if (!f) return false;
     bool ok = std::fwrite(data, 1, size, f) == size && std::fclose(f) == 0;
-    if (!ok) std::remove(outPath.c_str());
+    if (!ok) std::remove(out_path.c_str());
     return ok;
 }
 
-static bool convertOne(const std::string &inPath, const Options &opt)
+static bool convert_one(const std::string &in_path, const options &opt)
 {
-    fs::path p(inPath);
-    fs::path outPath;
-    if (!opt.outputPath.empty()) {
-        fs::path rel = fs::relative(p, opt.folderPath);
-        outPath = fs::path(opt.outputPath) / rel.replace_extension(".bin");
+    fs::path p(in_path);
+    fs::path out_path;
+    if (!opt.output_path.empty()) {
+        fs::path rel = fs::relative(p, opt.folder_path);
+        out_path = fs::path(opt.output_path) / rel.replace_extension(".bin");
     } else {
-        outPath = p.parent_path() / (p.filename().stem().string() + ".bin");
+        out_path = p.parent_path() / (p.filename().stem().string() + ".bin");
     }
 
     int w = 0, h = 0;
-    unsigned char *rgba = png_load_rgba(inPath.c_str(), &w, &h);
+    unsigned char *rgba = png_load_rgba(in_path.c_str(), &w, &h);
     if (!rgba) return false;
 
     const size_t px = (size_t)w * (size_t)h;
@@ -172,49 +172,49 @@ static bool convertOne(const std::string &inPath, const Options &opt)
     }
     png_free(rgba);
 
-    if (!opt.outputPath.empty()) {
+    if (!opt.output_path.empty()) {
         std::error_code ec;
-        fs::create_directories(outPath.parent_path(), ec);
+        fs::create_directories(out_path.parent_path(), ec);
         if (ec) return false;
     }
 
-    return writeBin(outPath.string(), out, buf.size());
+    return write_bin(out_path.string(), out, buf.size());
 }
 
 /* ---- orchestration ----------------------------------------------------- */
 
-static int convertTiles(const std::vector<std::string> &files, const Options &opt)
+static int convert_tiles(const std::vector<std::string> &files, const options &opt)
 {
     const size_t n = files.size();
-    int numWorkers = (int)(n < (size_t)MAX_WORKERS ? n : (size_t)MAX_WORKERS);
-    if (numWorkers < 1) numWorkers = 1;
+    int num_workers = (int)(n < (size_t)max_workers ? n : (size_t)max_workers);
+    if (num_workers < 1) num_workers = 1;
 
-    size_t per = n / (size_t)numWorkers;
-    size_t rem = n - per * (size_t)numWorkers;
+    size_t per = n / (size_t)num_workers;
+    size_t rem = n - per * (size_t)num_workers;
 
-    std::vector<Task> tasks(numWorkers);
-    for (int i = 0; i < numWorkers; ++i) {
+    std::vector<task_item> tasks(num_workers);
+    for (int i = 0; i < num_workers; ++i) {
         tasks[i].start = i * per;
-        tasks[i].len   = per + ((i == numWorkers - 1) ? rem : 0);
+        tasks[i].len   = per + ((i == num_workers - 1) ? rem : 0);
     }
 
-    std::atomic<size_t> doneCount{0};
+    std::atomic<size_t> done_count{0};
 
-    auto worker = [&](Task &t) {
+    auto worker = [&](task_item &t) {
         for (size_t i = 0; i < t.len; ++i) {
-            if (convertOne(files[t.start + i], opt)) t.ok++;
-            doneCount.fetch_add(1, std::memory_order_relaxed);
+            if (convert_one(files[t.start + i], opt)) t.ok++;
+            done_count.fetch_add(1, std::memory_order_relaxed);
         }
     };
 
     std::vector<std::thread> ths;
-    ths.reserve(numWorkers);
-    for (int i = 0; i < numWorkers; ++i) ths.emplace_back(worker, std::ref(tasks[i]));
+    ths.reserve(num_workers);
+    for (int i = 0; i < num_workers; ++i) ths.emplace_back(worker, std::ref(tasks[i]));
 
     /* Live progress line, cleared when done. */
     std::thread monitor([&] {
-        while (doneCount.load(std::memory_order_relaxed) < n) {
-            std::fprintf(stdout, "\r  Converting ... (%zu/%zu)", doneCount.load(), n);
+        while (done_count.load(std::memory_order_relaxed) < n) {
+            std::fprintf(stdout, "\r  Converting ... (%zu/%zu)", done_count.load(), n);
             std::fflush(stdout);
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
@@ -225,7 +225,7 @@ static int convertTiles(const std::vector<std::string> &files, const Options &op
     monitor.join();
 
     int ok = 0;
-    for (const Task &t : tasks) ok += t.ok;
+    for (const task_item &t : tasks) ok += t.ok;
     return ok;
 }
 
@@ -233,38 +233,38 @@ static int convertTiles(const std::vector<std::string> &files, const Options &op
 
 int main(int argc, char **argv)
 {
-    Options opt;
+    options opt;
     try {
-        opt = parseArgs(argc, argv);
+        opt = parse_args(argc, argv);
     } catch (const std::exception &ex) {
         std::fprintf(stderr, "Error: %s\n\n", ex.what());
-        printUsage(stderr);
+        print_usage(stderr);
         return 2;
     }
 
-    if (opt.showHelp) { printUsage(stdout); return 0; }
+    if (opt.show_help) { print_usage(stdout); return 0; }
 
     std::error_code ec;
-    if (!fs::exists(opt.folderPath, ec) || !fs::is_directory(opt.folderPath, ec)) {
-        std::fprintf(stderr, "Error: Folder not found: %s\n", opt.folderPath.c_str());
+    if (!fs::exists(opt.folder_path, ec) || !fs::is_directory(opt.folder_path, ec)) {
+        std::fprintf(stderr, "Error: Folder not found: %s\n", opt.folder_path.c_str());
         return 2;
     }
 
     std::vector<std::string> files;
-    collectTiles(opt.folderPath, files);
+    collect_tiles(opt.folder_path, files);
     if (files.empty()) {
-        std::fprintf(stderr, "Error: No PNG map tiles found under '%s'.\n", opt.folderPath.c_str());
+        std::fprintf(stderr, "Error: No PNG map tiles found under '%s'.\n", opt.folder_path.c_str());
         return 1;
     }
 
     std::printf("LVGL map-tile converter\n");
-    std::printf("  Folder      : %s\n", opt.folderPath.c_str());
-    if (!opt.outputPath.empty())
-        std::printf("  Output dir  : %s\n", opt.outputPath.c_str());
+    std::printf("  Folder      : %s\n", opt.folder_path.c_str());
+    if (!opt.output_path.empty())
+        std::printf("  Output dir  : %s\n", opt.output_path.c_str());
     std::printf("  Format      : RGB565SWAP\n");
     std::printf("  Tiles found : %zu\n\n", files.size());
 
-    int ok = convertTiles(files, opt);
+    int ok = convert_tiles(files, opt);
 
     std::printf("\n");
     if (ok == (int)files.size()) {

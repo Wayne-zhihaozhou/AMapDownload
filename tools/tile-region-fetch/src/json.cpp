@@ -4,52 +4,52 @@
 
 namespace {
 
-struct Parser {
-    const std::string& s;
-    size_t i = 0;
-    explicit Parser(const std::string& src) : s(src) {}
+struct parser {
+    const std::string& s_;
+    size_t i_ = 0;
+    explicit parser(const std::string& src) : s_(src) {}
 
-    void skipWs() {
-        while (i < s.size()) {
-            char c = s[i];
-            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') ++i;
+    void skip_ws() {
+        while (i_ < s_.size()) {
+            char c = s_[i_];
+            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') ++i_;
             else break;
         }
     }
 
     char expect(char c) {
-        skipWs();
-        if (i >= s.size() || s[i] != c) throw JsonParseError("unexpected character in JSON");
-        return s[i++];
+        skip_ws();
+        if (i_ >= s_.size() || s_[i_] != c) throw json_parse_error("unexpected character in JSON");
+        return s_[i_++];
     }
 
-    JsonValue parseValue() {
-        skipWs();
-        if (i >= s.size()) throw JsonParseError("unexpected end of JSON");
-        char c = s[i];
-        if (c == '{') return parseObject();
-        if (c == '[') return parseArray();
+    json_value parse_value() {
+        skip_ws();
+        if (i_ >= s_.size()) throw json_parse_error("unexpected end of JSON");
+        char c = s_[i_];
+        if (c == '{') return parse_object();
+        if (c == '[') return parse_array();
         if (c == '"') {
-            JsonValue v;
-            v.type = JsonValue::Type::Str;
-            v.sval = parseString();
+            json_value v;
+            v.kind_ = json_value::type::str;
+            v.sval_ = parse_string();
             return v;
         }
-        if (c == 't' || c == 'f') return parseBool();
-        if (c == 'n') return parseNull();
-        if (c == '-' || (c >= '0' && c <= '9')) return parseNumber();
-        throw JsonParseError("unexpected token in JSON");
+        if (c == 't' || c == 'f') return parse_bool();
+        if (c == 'n') return parse_null();
+        if (c == '-' || (c >= '0' && c <= '9')) return parse_number();
+        throw json_parse_error("unexpected token in JSON");
     }
 
-    std::string parseString() {
+    std::string parse_string() {
         expect('"');
         std::string out;
-        while (i < s.size()) {
-            char c = s[i++];
+        while (i_ < s_.size()) {
+            char c = s_[i_++];
             if (c == '"') return out;
             if (c == '\\') {
-                if (i >= s.size()) break;
-                char e = s[i++];
+                if (i_ >= s_.size()) break;
+                char e = s_[i_++];
                 switch (e) {
                     case 'n': out += '\n'; break;
                     case 't': out += '\t'; break;
@@ -65,84 +65,84 @@ struct Parser {
                 out += c;
             }
         }
-        throw JsonParseError("unterminated string in JSON");
+        throw json_parse_error("unterminated string in JSON");
     }
 
-    JsonValue parseObject() {
-        JsonValue v;
-        v.type = JsonValue::Type::Obj;
+    json_value parse_object() {
+        json_value v;
+        v.kind_ = json_value::type::obj;
         expect('{');
-        skipWs();
-        if (i < s.size() && s[i] == '}') { ++i; return v; }
+        skip_ws();
+        if (i_ < s_.size() && s_[i_] == '}') { ++i_; return v; }
         while (true) {
-            skipWs();
-            if (i >= s.size() || s[i] != '"') throw JsonParseError("expected string key");
-            JsonValue k;
-            k.type = JsonValue::Type::Str;
-            k.sval = parseString();
+            skip_ws();
+            if (i_ >= s_.size() || s_[i_] != '"') throw json_parse_error("expected string key");
+            json_value k;
+            k.kind_ = json_value::type::str;
+            k.sval_ = parse_string();
             expect(':');
-            JsonValue val = parseValue();
-            v.obj[k.sval] = std::move(val);
-            skipWs();
-            if (i >= s.size()) break;
-            char c = s[i++];
+            json_value val = parse_value();
+            v.obj_[k.sval_] = std::move(val);
+            skip_ws();
+            if (i_ >= s_.size()) break;
+            char c = s_[i_++];
             if (c == ',') continue;
             if (c == '}') break;
-            throw JsonParseError("malformed object in JSON");
+            throw json_parse_error("malformed object in JSON");
         }
         return v;
     }
 
-    JsonValue parseArray() {
-        JsonValue v;
-        v.type = JsonValue::Type::Arr;
+    json_value parse_array() {
+        json_value v;
+        v.kind_ = json_value::type::arr;
         expect('[');
-        skipWs();
-        if (i < s.size() && s[i] == ']') { ++i; return v; }
+        skip_ws();
+        if (i_ < s_.size() && s_[i_] == ']') { ++i_; return v; }
         while (true) {
-            JsonValue val = parseValue();
-            v.arr.push_back(std::move(val));
-            skipWs();
-            if (i >= s.size()) break;
-            char c = s[i++];
+            json_value val = parse_value();
+            v.arr_.push_back(std::move(val));
+            skip_ws();
+            if (i_ >= s_.size()) break;
+            char c = s_[i_++];
             if (c == ',') continue;
             if (c == ']') break;
-            throw JsonParseError("malformed array in JSON");
+            throw json_parse_error("malformed array in JSON");
         }
         return v;
     }
 
-    JsonValue parseBool() {
-        JsonValue v;
-        v.type = JsonValue::Type::Bool;
-        if (s.compare(i, 4, "true") == 0) { v.bval = true; i += 4; }
-        else if (s.compare(i, 5, "false") == 0) { v.bval = false; i += 5; }
-        else throw JsonParseError("invalid literal in JSON");
+    json_value parse_bool() {
+        json_value v;
+        v.kind_ = json_value::type::boolean;
+        if (s_.compare(i_, 4, "true") == 0) { v.bval_ = true; i_ += 4; }
+        else if (s_.compare(i_, 5, "false") == 0) { v.bval_ = false; i_ += 5; }
+        else throw json_parse_error("invalid literal in JSON");
         return v;
     }
 
-    JsonValue parseNull() {
-        if (s.compare(i, 4, "null") != 0) throw JsonParseError("invalid literal in JSON");
-        i += 4;
-        return JsonValue();
+    json_value parse_null() {
+        if (s_.compare(i_, 4, "null") != 0) throw json_parse_error("invalid literal in JSON");
+        i_ += 4;
+        return json_value();
     }
 
-    JsonValue parseNumber() {
-        size_t start = i;
-        if (i < s.size() && s[i] == '-') ++i;
-        while (i < s.size()) {
-            char c = s[i];
-            if ((c >= '0' && c <= '9') || c == '.' || c == '-' || c == '+' || c == 'e' || c == 'E') ++i;
+    json_value parse_number() {
+        size_t start = i_;
+        if (i_ < s_.size() && s_[i_] == '-') ++i_;
+        while (i_ < s_.size()) {
+            char c = s_[i_];
+            if ((c >= '0' && c <= '9') || c == '.' || c == '-' || c == '+' || c == 'e' || c == 'E') ++i_;
             else break;
         }
-        JsonValue v;
-        v.type = JsonValue::Type::Num;
-        try { v.num = std::stod(s.substr(start, i - start)); } catch (...) { throw JsonParseError("invalid number in JSON"); }
+        json_value v;
+        v.kind_ = json_value::type::num;
+        try { v.num_ = std::stod(s_.substr(start, i_ - start)); } catch (...) { throw json_parse_error("invalid number in JSON"); }
         return v;
     }
 };
 
-std::string escapeString(const std::string& in) {
+std::string escape_string(const std::string& in) {
     std::string out = "\"";
     for (char c : in) {
         switch (c) {
@@ -158,54 +158,54 @@ std::string escapeString(const std::string& in) {
     return out;
 }
 
-void writeIndent(std::string& out, int indent) {
+void write_indent(std::string& out, int indent) {
     for (int d = 0; d < indent; ++d) out += "  ";
 }
 
 }
 
-JsonValue JsonValue::parse(const std::string& text) {
-    Parser p(text);
-    return p.parseValue();
+json_value json_value::parse(const std::string& text) {
+    parser p(text);
+    return p.parse_value();
 }
 
-std::string JsonValue::toJson(int indent) const {
+std::string json_value::to_json(int indent) const {
     std::string out;
-    switch (type) {
-        case Type::Null: out = "null"; break;
-        case Type::Bool: out = bval ? "true" : "false"; break;
-        case Type::Num: {
+    switch (kind_) {
+        case type::null: out = "null"; break;
+        case type::boolean: out = bval_ ? "true" : "false"; break;
+        case type::num: {
             char buf[32];
-            std::snprintf(buf, sizeof(buf), "%.7f", num);
+            std::snprintf(buf, sizeof(buf), "%.7f", num_);
             out = buf;
             break;
         }
-        case Type::Str: out = escapeString(sval); break;
-        case Type::Arr: {
-            if (arr.empty()) { out = "[]"; break; }
+        case type::str: out = escape_string(sval_); break;
+        case type::arr: {
+            if (arr_.empty()) { out = "[]"; break; }
             out = "[\n";
-            for (size_t k = 0; k < arr.size(); ++k) {
-                writeIndent(out, indent + 1);
-                out += arr[k].toJson(indent + 1);
-                if (k + 1 < arr.size()) out += ",";
+            for (size_t k = 0; k < arr_.size(); ++k) {
+                write_indent(out, indent + 1);
+                out += arr_[k].to_json(indent + 1);
+                if (k + 1 < arr_.size()) out += ",";
                 out += "\n";
             }
-            writeIndent(out, indent);
+            write_indent(out, indent);
             out += "]";
             break;
         }
-        case Type::Obj: {
-            if (obj.empty()) { out = "{}"; break; }
+        case type::obj: {
+            if (obj_.empty()) { out = "{}"; break; }
             out = "{\n";
             size_t k = 0;
-            for (auto& kv : obj) {
-                writeIndent(out, indent + 1);
-                out += escapeString(kv.first) + ": ";
-                out += kv.second.toJson(indent + 1);
-                if (++k < obj.size()) out += ",";
+            for (auto& kv : obj_) {
+                write_indent(out, indent + 1);
+                out += escape_string(kv.first) + ": ";
+                out += kv.second.to_json(indent + 1);
+                if (++k < obj_.size()) out += ",";
                 out += "\n";
             }
-            writeIndent(out, indent);
+            write_indent(out, indent);
             out += "}";
             break;
         }

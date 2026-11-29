@@ -3,32 +3,32 @@
 #include <vector>
 #include <utility>
 
-struct BBox {
-    double minLng, minLat, maxLng, maxLat;
+struct bbox {
+    double min_lng, min_lat, max_lng, max_lat;
 };
 
-struct AmapResult {
+struct amap_result {
     bool ok = false;
-    std::string placeName;
-    double minLng = 0, minLat = 0, maxLng = 0, maxLat = 0;
+    std::string place_name;
+    double min_lng = 0, min_lat = 0, max_lng = 0, max_lat = 0;
     std::vector<std::pair<double, double>> poly;
     std::string center;
     std::string info;
 };
 
-struct DistrictNode {
+struct district_node {
     std::string name;
     std::string adcode;
     std::string citycode;
     std::string level;
     std::string center;
     double lng = 0, lat = 0;
-    std::vector<DistrictNode> children;
+    std::vector<district_node> children;
     std::vector<std::pair<double, double>> poly;
 };
 
 namespace amap {
-    AmapResult fetchDistrictBBox(const std::string& placeName, const std::string& apiKey);
-    DistrictNode fetchDistrictTree(const std::string& keywords, const std::string& apiKey, int subdistrict, int retries = 4);
-    bool exportConfig(const std::string& apiKey, const std::string& path, double throttleSec = 0.5);
+    amap_result fetch_district_bbox(const std::string& place_name, const std::string& api_key);
+    district_node fetch_district_tree(const std::string& keywords, const std::string& api_key, int subdistrict, int retries = 4);
+    bool export_config(const std::string& api_key, const std::string& path, double throttle_sec = 0.5);
 }
