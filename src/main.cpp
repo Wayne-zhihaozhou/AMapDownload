@@ -1,4 +1,3 @@
-#include "amap.hpp"
 #include "regiondb.hpp"
 #include "task.hpp"
 
@@ -33,14 +32,11 @@ static void printUsage(){
     "地图瓦片下载器 (C++ CLI)\n\n"
     "用法:\n"
     "  mapdl.exe download [options]\n"
-    "  mapdl.exe regionbbox <name>\n"
-    "  mapdl.exe export <path> --key <KEY>\n"
     "  mapdl.exe help\n\n"
     "download 选项:\n"
     "  --minz <z> --maxz <z>    指定缩放级别\n"
     "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(gcj02度数)\n"
-    "  --region <name>            区域名(省/市/区县,支持中文名或adcode),优先读 regions.conf,未找到且给了--key时向高德实时查询\n"
-    "  --key <KEY>                高德 Web服务 API Key(--region 未在配置中找到时用)\n"
+    "  --region <name>            区域名(省/市/区县,支持中文名或adcode),读 regions.conf\n"
     "  --out <dir>              瓦片保存目录，默认 ./tiles\n"
     "  --proxy host:port        HTTP代理(默认直连，需要时填写 host:port)\n"
     "  --threads <N>            并发线程数(默认CPU核数)\n"
@@ -49,11 +45,7 @@ static void printUsage(){
     "  --merge                  下载后按级别合并为整图\n"
     "  --errortype <0|1|2>      0=跳过错误,1=重试至成功,2=固定次数重试(默认1)\n"
     "  --retrytimes <N>         errortype=2时的重试次数\n"
-    "  -h,--help                显示此帮助\n\n"
-    "regionbbox 选项:\n"
-    "  regionbbox <name>          按名称向高德查询精确边界框(gcj02)并打印,需 --key\n\n"
-    "export 选项:\n"
-    "  export <path>              从高德拉取全部省/市/区县矩形框,保存为JSON配置文件(如 data/regions.conf),需 --key\n";
+    "  -h,--help                显示此帮助\n\n";
 }
 
 static std::vector<std::string> splitComma(const std::string& s){
@@ -92,7 +84,6 @@ static bool parseArgs(int argc, char** argv, Args& a){
         else if (s=="--bbox"){ auto v=splitComma(next(i,s)); if(v.size()!=4){std::cerr<<"--bbox需要4个数\n";return false;} for(int k=0;k<4;k++)a.bbox[k]=std::stod(v[k]); a.haveBbox=true; }
         else if (s=="--out") a.out=next(i,s);
         else if (s=="--region") a.region=next(i,s);
-        else if (s=="--key") a.key=next(i,s);
         else if (s=="--proxy") a.proxy=next(i,s);
         else if (s=="--threads") a.threads=std::stoi(next(i,s));
         else if (s=="--cover") a.cover=true;
@@ -117,18 +108,7 @@ static bool resolveRegion(Args& a){
         std::cout << "[mapdl] 区域边界: " << reg->name << " (" << reg->minLng << "," << reg->minLat << "~" << reg->maxLng << "," << reg->maxLat << ")\n";
         return true;
     }
-    if (!a.key.empty()){
-        AmapResult r = amap::fetchDistrictBBox(a.region, a.key);
-        if (r.ok){
-            a.bbox[0]=r.minLng; a.bbox[1]=r.minLat; a.bbox[2]=r.maxLng; a.bbox[3]=r.maxLat;
-            a.haveBbox=true;
-            std::cout << "[mapdl] 高德实时边界: " << r.placeName << " (" << r.minLng << "," << r.minLat << "~" << r.maxLng << "," << r.maxLat << ") center=" << r.center << "\n";
-            return true;
-        }
-        std::cerr << "区域未在配置中找到,且高德查询失败(" << r.info << "): " << a.region << "\n";
-        return false;
-    }
-    std::cerr << "配置中未找到区域: " << a.region << "(运行 export 生成配置,或提供 --key 实时查询)\n";
+    std::cerr << "配置中未找到区域: " << a.region << "(请提供 --bbox 或确保 data/regions.conf 包含该区域)\n";
     return false;
 }
 
@@ -202,35 +182,6 @@ int main(int argc, char** argv){
     std::string first = argv[1];
     regiondb::load(kConfigPath);
     if (first=="-h"||first=="--help"){ printUsage(); return 0; }
-    if (first=="export"){
-        std::string outPath = (argc >= 3) ? ansiToUtf8(argv[2]) : "";
-        std::string key;
-        for (int i = 3; i < argc; ++i){
-            std::string s = ansiToUtf8(argv[i]);
-            if (s == "--key" && i + 1 < argc) key = ansiToUtf8(argv[i + 1]);
-        }
-        if (outPath.empty()){ std::cerr << "用法: mapdl.exe export <path> --key <KEY>\n"; return 2; }
-        if (key.empty()){ std::cerr << "错误: export 需要 --key\n"; return 2; }
-        std::cout << "[mapdl] 正在从高德拉取省/市/区县边界(可能需要数分钟)...\n";
-        bool ok = amap::exportConfig(key, outPath);
-        if (!ok){ std::cerr << "导出失败,请检查 --key 是否正确\n"; return 1; }
-        std::cout << "[mapdl] 已导出到 " << outPath << "\n";
-        return 0;
-    }
-    if (first=="regionbbox"){
-        std::string name = (argc >= 3) ? ansiToUtf8(argv[2]) : "";
-        std::string key;
-        for (int i = 3; i < argc; ++i){
-            std::string s = ansiToUtf8(argv[i]);
-            if (s == "--key" && i + 1 < argc) key = ansiToUtf8(argv[i + 1]);
-        }
-        if (name.empty()){ std::cerr << "用法: mapdl.exe regionbbox <名称> --key <KEY>\n"; return 2; }
-        if (key.empty()){ std::cerr << "错误: regionbbox 需要 --key\n"; return 2; }
-        AmapResult r = amap::fetchDistrictBBox(name, key);
-        if (!r.ok){ std::cerr << "高德边界查询失败(" << r.info << "): " << name << "\n"; return 2; }
-        std::cout << name << " : (" << r.minLng << "," << r.minLat << "~" << r.maxLng << "," << r.maxLat << ") center=" << r.center << "\n";
-        return 0;
-    }
     if (first!="download"){ printUsage(); return 1; }
 
     Args a;

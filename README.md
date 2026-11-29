@@ -32,29 +32,14 @@ make clean      # 删除 build\ 目录
 | 命令 | 说明 |
 | --- | --- |
 | `download [options]` | 下载瓦片（默认命令） |
-| `regionbbox <name>` | 按名称向高德查询精确边界框并打印 |
-| `export <path>` | 从高德拉取全部省/市/区县矩形框,保存为 JSON 配置文件(需 `--key`) |
 | `help` / `-h` / `--help` | 显示帮助 |
 
 ```bat
 mapdl.exe help
-mapdl.exe regionbbox 杭州 --key 你的Key
 mapdl.exe download --minz 12 --maxz 14 --bbox 120.5,30.2,121.0,30.8 --out tiles\hangzhou
 ```
 
 > 不带任何参数运行会打印帮助信息并退出。
-
-### 生成区域配置文件（`export`）
-
-`--region` 依赖 `data/regions.conf` 预置的省/市/区县边界。需要更新或新建该配置时，可用 `export` 从高德拉取全部边界并保存为 JSON：
-
-```bat
-mapdl.exe export data/regions.conf --key 你的高德Web服务Key
-```
-
-- 需同时传 `--key`（Web服务类型）。
-- 数据量较大，执行可能耗时数分钟。
-- 生成后的配置可被 `download --region` 直接读取，避免每次联网查询。
 
 ---
 
@@ -69,29 +54,20 @@ mapdl.exe download \
   --out tiles\hangzhou
 ```
 
-### 2. 按省/市名称下载（向高德实时查询精确边界）
+### 2. 按省/市名称下载（读本地 regions.conf）
 
-不必手填坐标，直接用区域名。工具按名称向高德 `v3/config/district` 边界查询接口请求，解析返回的边界多边形后计算经纬度边界框（gcj02）并用于下载：
+不必手填坐标，直接用区域名。工具从 `data/regions.conf` 预置的省/市/区县边界中查找，取其矩形框（gcj02）并用于下载：
 
 ```bat
 mapdl.exe download \
   --region 杭州 \
-  --key 你的高德Web服务Key \
   --minz 12 --maxz 14 \
   --out tiles\hangzhou
 ```
 
-- 区域名支持中文或拼音（如 `杭州` / `hangzhou`），两者等价。
+- 区域名支持中文或拼音（如 `杭州` / `hangzhou`），两者等价，也支持 adcode。
 - 边界框为 gcj02，统一按 gcj02 处理。
-- 需要高德的 **Web服务** API Key（在 [高德控制台](https://console.amap.com/dev/key/app) 创建，密钥类型选「Web服务」）。用 `--region` 必须同时传 `--key`。
-- 查询失败（Key 无效/限额用尽/名称无结果）会直接报错并退出（返回码 2），不会退回到估算值。
-- 只想查看某区域的精确边界框而不下载时，用独立命令：
-
-```bat
-mapdl.exe regionbbox 杭州 --key 你的高德Web服务Key
-```
-
-- 该命令打印按名称查得的精确经纬度边界框（gcj02）；若希望不联网，可把打印出的边界框填入 `--bbox` 使用。
+- 配置来自 `data/regions.conf`；若未找到该区域会直接报错并退出（返回码 2）。
 
 ### 3. 对已下载瓦片只做合并（不联网）
 
@@ -117,8 +93,7 @@ mapdl.exe download \
 | --- | --- | --- |
 | `--minz <z> --maxz <z>` | 指定缩放级别（范围） | — |
 | `--bbox a,b,c,d` | 边界框：最小经度,最小纬度,最大经度,最大纬度（gcj02 度数） | 必填 |
-| `--region <名称>` | 区域名（省/市，支持中文名或拼音），按名称向高德实时查询精确边界框（gcj02），需同时传 `--key` | 与 `--bbox` 二选一 |
-| `--key <KEY>` | 高德 Web服务 API Key；使用 `--region` 时必填 | — |
+| `--region <名称>` | 区域名（省/市，支持中文名或拼音），从 `data/regions.conf` 读取精确边界框（gcj02） | 与 `--bbox` 二选一 |
 | `--out <dir>` | 瓦片保存目录 | `tiles` |
 | `--proxy host:port` | HTTP 代理 | 直连 |
 | `--threads <N>` | 并发线程数 | CPU 核数 |

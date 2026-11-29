@@ -13,5 +13,5 @@ build.log
 # Downloaded map tiles
 downloads/
 
-# Generated region database (run: mapdl.exe export data/regions.conf --key <KEY>)
+# Generated region database (preloaded in data/regions.conf)
 data/
