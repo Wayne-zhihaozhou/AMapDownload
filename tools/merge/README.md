@@ -45,7 +45,7 @@ mapdl-merge.exe --in ./tiles --out ./merged \
 
 ## 与下载器的关系
 
-- 下载器 `mapdl.exe`（顶层 Makefile）：下载瓦片，可选 `--merge` 在下载后直接合并。
+- 下载器 `mapdl.exe`（顶层 Makefile）：负责下载瓦片。
 - 本工具 `mapdl-merge.exe`：只读已有瓦片、只做合并，不联网、不下载。适合瓦片已下好、想重新合成整图的场景。
 
 两者复用同一套合并逻辑（`task::calcLayerInst` / `task::mergeLayer` + `MergeEngine`），坐标基准一致。
