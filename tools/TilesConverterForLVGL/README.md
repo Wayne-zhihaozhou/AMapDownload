@@ -29,8 +29,6 @@ lvglConverter <inputFolder> [options]
 | `1` | 部分失败(控制台会列出失败/未处理的文件)。 |
 | `2` | 用法或参数错误(缺参数、未知选项、不可用格式等)。 |
 
-在脚本中可用 `%EXITCODE%`(批处理)或 `$LASTEXITCODE`(PowerShell)判断结果。
-
 ---
 
 ## 4. 示例
