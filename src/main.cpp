@@ -9,6 +9,11 @@
 #include <cctype>
 #include <windows.h>
 
+// CLI entry point. The download pipeline is split into three independent,
+// individually controllable stages: calculate -> download -> merge. Each stage
+// can run on its own (e.g. --no-download skips the network and only merges
+// already-saved tiles), so orchestration no longer fuses all phases together.
+
 static std::string trim(const std::string& s){ size_t a=0,b=s.size(); while(a<b&&isspace((unsigned char)s[a]))a++; while(b>a&&isspace((unsigned char)s[b-1]))b--; return s.substr(a,b-a); }
 
 static void printUsage(){
@@ -34,6 +39,7 @@ static void printUsage(){
     "  --threads <N>            并发线程数(默认CPU核数)\n"
     "  --jpgquality <0..1>      JPG质量(默认0.9)\n"
     "  --cover                  覆盖已存在的瓦片\n"
+    "  --no-download            跳过下载阶段，仅对已存在瓦片执行合并(需配合 --merge)\n"
     "  --merge                  下载后按级别合并为整图\n"
     "  --errortype <0|1|2>      0=跳过错误,1=重试至成功,2=固定次数重试(默认1)\n"
     "  --retrytimes <N>         errortype=2时的重试次数\n"
@@ -63,6 +69,7 @@ struct Args {
     int threads=0;
     float jpgQuality=0.9f;
     bool cover=false;
+    bool noDownload=false;
     bool merge=false;
     int errortype=1;
     int retrytimes=5;
@@ -92,6 +99,7 @@ static bool parseArgs(int argc, char** argv, Args& a){
         else if (s=="--threads") a.threads=std::stoi(next(i,s));
         else if (s=="--jpgquality") a.jpgQuality=(float)std::stod(next(i,s));
         else if (s=="--cover") a.cover=true;
+        else if (s=="--no-download") a.noDownload=true;
         else if (s=="--merge") a.merge=true;
         else if (s=="--errortype") a.errortype=std::stoi(next(i,s));
         else if (s=="--retrytimes") a.retrytimes=std::stoi(next(i,s));
@@ -101,6 +109,8 @@ static bool parseArgs(int argc, char** argv, Args& a){
     }
     return true;
 }
+
+static void ensureDir(const std::string& p){ CreateDirectoryA(p.c_str(),NULL); }
 
 static std::vector<MapPolygon> buildMapPolygons(const Args& a){
     std::vector<MercatorPoint> pts;
@@ -121,7 +131,76 @@ static std::vector<MapPolygon> buildMapPolygons(const Args& a){
     MapPolygon poly; poly.path = pts; return {poly};
 }
 
-static void ensureDir(const std::string& p){ CreateDirectoryA(p.c_str(),NULL); }
+// Expand/validate zoom levels from --zooms or --minz/--maxz. Returns false on invalid input.
+static bool prepareZooms(Args& a){
+    if (!a.zooms.empty()) return true;
+    if (a.minz<0||a.maxz<0){ std::cerr << "错误: 需要 --zooms 或 --minz/--maxz\n"; return false; }
+    for (int z=a.minz;z<=a.maxz;++z) a.zooms.push_back(z);
+    if (a.zooms.empty()){ std::cerr << "错误: 没有指定缩放级别\n"; return false; }
+    return true;
+}
+
+// Build the download config from CLI args. Exits(1) when neither provider nor url is given.
+static DownloadConfig setupConfig(const Args& a){
+    DownloadConfig cfg;
+    if (!a.provider.empty()){
+        const Provider* prov = provider::findByName(a.provider);
+        if (!prov){ std::cerr << "未知图层: " << a.provider << "\n"; exit(1); }
+        cfg.tileUrl = prov->baseUrl; cfg.tileName = prov->name;
+        cfg.pathStyleIndex = prov->pathStyleIndex; cfg.imgType = prov->imgType;
+        cfg.oriImgType = prov->oriImgType;
+    } else if (!a.url.empty()){
+        cfg.tileUrl = a.url; cfg.tileName = a.name;
+    } else {
+        std::cerr << "错误: 需要 --provider 或 --url\n"; exit(1);
+    }
+    // bundled stb supports PNG and JPEG only (WebP/TIFF need libwebp/libtiff)
+    if (a.format=="jpg") { cfg.imgType=6; cfg.oriImgType="png"; }
+    else { cfg.imgType=1; cfg.oriImgType="png"; }
+    cfg.savePath = a.out + "/";
+    cfg.isCoverExists = a.cover;
+    cfg.isMergeTile = a.merge;
+    cfg.mergeFormat = (a.format=="jpg")?"jpg":"png";
+    cfg.errorHandlerType = a.errortype;
+    cfg.retryPasses = a.retrytimes;
+    cfg.threads = a.threads;
+    cfg.proxy = a.proxy;
+    cfg.jpgQuality = a.jpgQuality;
+    cfg.log = [](const std::string& s){ std::cout << "[mapdl] " << s << "\n"; std::cout.flush(); };
+    return cfg;
+}
+
+// Stage 1: build one LayerInst per zoom level (tile ranges + counts).
+static std::vector<LayerInst> buildLayers(const DownloadConfig& cfg, const std::vector<int>& zooms, const std::vector<MapPolygon>& polys){
+    std::vector<LayerInst> layers;
+    long total=0;
+    for (int z : zooms){
+        LayerInst inst = task::calcLayerInst(z, polys, cfg);
+        if (inst.realCount==0){ std::cout << "[mapdl] 第"<<z<<"级在区域内无瓦片，跳过\n"; continue; }
+        total += inst.realCount;
+        layers.push_back(inst);
+    }
+    std::cout << "[mapdl] 计算完成：共 " << total << " 片 (各级别 " << layers.size() << ")\n";
+    return layers;
+}
+
+static void downloadStage(std::vector<LayerInst>& layers, DownloadConfig& cfg){
+    long downloadedTotal=0, errorsTotal=0;
+    for (auto& inst : layers){
+        auto errs = task::downloadLayer(inst, cfg);
+        errs = task::errorRetry(inst, errs, cfg);
+        long got = inst.realCount - (long)errs.size();
+        downloadedTotal += got;
+        errorsTotal += errs.size();
+        std::cout << "[mapdl] 第"<<inst.z<<"级：下载 "<<got<<" / "<<inst.realCount
+                  << "，错误 "<<errs.size()<<"\n";
+    }
+    std::cout << "[mapdl] 下载完成：成功 "<<downloadedTotal<<"，错误 "<<errorsTotal<<"\n";
+}
+
+static void mergeStage(const std::vector<LayerInst>& layers, const DownloadConfig& cfg){
+    for (auto& inst : layers) task::mergeLayer(inst, cfg);
+}
 
 int main(int argc, char** argv){
     if (argc < 2){ printUsage(); return 0; }
@@ -143,43 +222,8 @@ int main(int argc, char** argv){
     }
     if (a.command=="help"){ printUsage(); return 0; }
 
-    DownloadConfig cfg;
-    const Provider* prov = nullptr;
-    if (!a.provider.empty()){
-        prov = provider::findByName(a.provider);
-        if (!prov){ std::cerr << "未知图层: " << a.provider << "\n"; return 1; }
-        cfg.tileUrl = prov->baseUrl; cfg.tileName = prov->name;
-        cfg.pathStyleIndex = prov->pathStyleIndex; cfg.imgType = prov->imgType;
-        cfg.oriImgType = prov->oriImgType;
-    } else if (!a.url.empty()){
-        cfg.tileUrl = a.url; cfg.tileName = a.name;
-    } else {
-        std::cerr << "错误: 需要 --provider 或 --url\n"; return 1;
-    }
-
-    if (a.zooms.empty()){
-        if (a.minz<0||a.maxz<0){ std::cerr << "错误: 需要 --zooms 或 --minz/--maxz\n"; return 1; }
-        for (int z=a.minz;z<=a.maxz;++z) a.zooms.push_back(z);
-    }
-    if (a.zooms.empty()){ std::cerr << "错误: 没有指定缩放级别\n"; return 1; }
-
-    cfg.tileName = a.name;
-    cfg.pathStyleIndex = a.pathstyle;
-    // bundled stb supports PNG and JPEG only (WebP/TIFF need libwebp/libtiff)
-    if (a.format=="jpg") { cfg.imgType=6; cfg.oriImgType="png"; }
-    else { cfg.imgType=1; cfg.oriImgType="png"; }
-    cfg.savePath = a.out + "/";
-    cfg.isCoverExists = a.cover;
-    cfg.isMergeTile = a.merge;
-    cfg.mergeFormat = (a.format=="jpg")?"jpg":"png";
-    cfg.errorHandlerType = a.errortype;
-    cfg.retryPasses = a.retrytimes;
-    cfg.threads = a.threads;
-    cfg.proxy = a.proxy;
-    cfg.jpgQuality = a.jpgQuality;
-
-
-    cfg.log = [](const std::string& s){ std::cout << "[mapdl] " << s << "\n"; std::cout.flush(); };
+    if (!prepareZooms(a)) return 1;
+    DownloadConfig cfg = setupConfig(a);
 
     ensureDir(cfg.savePath);
     std::vector<MapPolygon> polys;
@@ -190,27 +234,19 @@ int main(int argc, char** argv){
         return 2;
     }
 
-    long totalTiles = 0;
-    std::vector<LayerInst> layers;
-    for (int z : a.zooms){
-        LayerInst inst = task::calcLayerInst(z, polys, cfg);
-        if (inst.realCount==0){ std::cout << "[mapdl] 第"<<z<<"级在区域内无瓦片，跳过\n"; continue; }
-        totalTiles += inst.realCount;
-        layers.push_back(inst);
-    }
-    std::cout << "[mapdl] 计算完成：共 " << totalTiles << " 片 (各级别 " << layers.size() << ")\n";
+    // Stage 1: calculate tile ranges for every requested zoom level.
+    std::vector<LayerInst> layers = buildLayers(cfg, a.zooms, polys);
 
-    long downloadedTotal=0, errorsTotal=0;
-    for (auto& inst : layers){
-        auto errs = task::downloadLayer(inst, cfg);
-        errs = task::errorRetry(inst, errs, cfg);
-        long got = inst.realCount - (long)errs.size();
-        downloadedTotal += got;
-        errorsTotal += errs.size();
-        std::cout << "[mapdl] 第"<<inst.z<<"级：下载 "<<got<<" / "<<inst.realCount
-                  << "，错误 "<<errs.size()<<"\n";
-        if (cfg.isMergeTile){ task::mergeLayer(inst, cfg); }
+    // Stage 2: download (skipped entirely when --no-download is set).
+    long errorsTotal=0;
+    if (a.noDownload){
+        std::cout << "[mapdl] 已跳过下载阶段，仅处理已存在的瓦片\n";
+    } else {
+        downloadStage(layers, cfg);
     }
-    std::cout << "[mapdl] 完成：成功 "<<downloadedTotal<<"，错误 "<<errorsTotal<<"，目录 "<<cfg.savePath<<"\n";
+
+    // Stage 3: merge into full images per level (independent of the download stage).
+    if (a.merge) mergeStage(layers, cfg);
+
     return errorsTotal>0 ? 1 : 0;
 }

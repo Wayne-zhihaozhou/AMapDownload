@@ -85,6 +85,24 @@ mapdl.exe download \
   --out tiles\hz_merged
 ```
 
+### 5. 对已下载瓦片只做合并（不联网）
+
+地图瓦片此前已下载完毕，现在只想按级别合并成整图时，用 `--no-download` 跳过下载阶段。必须提供与下载时**完全一致**的参数（`--provider/--url`、缩放级别、`--bbox/--poly`、`--pathstyle`、`--out`），否则合并读不到瓦片：
+
+```bat
+mapdl.exe download \
+  --provider amap \
+  --minz 13 --maxz 15 \
+  --bbox 120.5,30.2,121.0,30.8 \
+  --pathstyle 3 \
+  --merge \
+  --out tiles\hz_merged
+```
+
+- `--no-download` 会跳过下载阶段（不发起任何网络请求），直接对已存在瓦片执行合并。
+- 合并产物位于 `<out>\tile-merge\z=<级别>.<png|jpg>`，按级别各生成一张整图。
+- 若某级别尺寸宽或高超过 65535 像素，该级别合并会被自动跳过并打印提示。
+
 ---
 
 ## 四、选项详解（download）
@@ -106,6 +124,7 @@ mapdl.exe download \
 | `--threads <N>` | 并发线程数 | CPU 核数 |
 | `--jpgquality <0..1>` | JPG 质量 | `0.9` |
 | `--cover` | 覆盖已存在的瓦片 | 否 |
+| `--no-download` | 跳过下载阶段，仅对已存在瓦片执行合并（需配合 `--merge`） | 否 |
 | `--merge` | 下载后按级别合并为整图 | 否 |
 | `--errortype <0\|1\|2>` | 错误处理：0=跳过,1=重试至成功,2=固定次数重试 | `1` |
 | `--retrytimes <N>` | `errortype=2` 时的重试次数 | `5` |
