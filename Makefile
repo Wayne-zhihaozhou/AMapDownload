@@ -1,8 +1,13 @@
 SHELL := /bin/sh
 
-export PATH := /mingw64/bin:/mingw32/bin:/usr/bin:$(PATH)
+export PATH := C:/msys64/mingw64/bin;C:/msys64/mingw32/bin;C:/msys64/usr/bin;$(PATH)
 
-CXX ?= g++
+GPP_CANDIDATES := /mingw64/bin/g++.exe /mingw32/bin/g++.exe /usr/bin/g++.exe C:/msys64/mingw64/bin/g++.exe
+FOUND_GPP := $(strip $(foreach c,$(GPP_CANDIDATES),$(if $(wildcard $(c)),$(firstword $(c)),)))
+CXX := $(if $(FOUND_GPP),$(FOUND_GPP),g++)
+
+MK := C:/msys64/usr/bin/mkdir.exe -p
+CHECK_CMD = test -f $(TARGET)
 
 TARGET = build/mapdl.exe
 
@@ -14,13 +19,14 @@ LDFLAGS = -lws2_32
 
 all: $(TARGET)
 $(TARGET): $(OBJECTS)
-	mkdir -p build
+	$(MK) build
 	$(CXX) $(OBJECTS) -o $@ $(LDFLAGS)
+	$(CHECK_CMD)
 
 build/%.obj: src/%.cpp
-	mkdir -p build
+	$(MK) build
 	$(CXX) $(CXXFLAGS) -o $@ $<
 .PHONY: all clean
 
 clean:
-	rm -rf build
+	C:/msys64/usr/bin/rm.exe -rf build
