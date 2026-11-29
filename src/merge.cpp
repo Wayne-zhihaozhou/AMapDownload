@@ -1,4 +1,4 @@
-#include "merge.hpp"
+﻿#include "merge.hpp"
 #include "img.hpp"
 #include <string>
 #include <windows.h>

@@ -13,31 +13,31 @@ static std::string trim(const std::string& s){ size_t a=0,b=s.size(); while(a<b&
 
 static void printUsage(){
     std::cout <<
-    "µØÍ¼ÍßÆ¬ÏÂÔØÆ÷ (C++ CLI)\n\n"
-    "ÓÃ·¨:\n"
+    "åœ°å›¾ç“¦ç‰‡ä¸‹è½½å™¨ (C++ CLI)\n\n"
+    "ç”¨æ³•:\n"
     "  mapdl.exe download [options]\n"
     "  mapdl.exe list\n"
     "  mapdl.exe help\n\n"
-    "download Ñ¡Ïî:\n"
-    "  --provider <name>        ÄÚÖÃÍ¼²ã(ÓÃ list ²é¿´)£¬»òÓë --url Ò»ÆğÊ¹ÓÃ\n"
-    "  --url <template>         ×Ô¶¨ÒåÍßÆ¬URLÄ£°å£¬º¬ {z}/{x}/{y} Óë {a-z}/{1-9} ×ÓÓò\n"
-    "  --name <name>            Í¼²ãÃû(Ó°ÏìBing/Tencent·½ÑÔURL)£¬Ä¬ÈÏ Custom\n"
-    "  --zooms <10,11,12>       Ö¸¶¨Ëõ·Å¼¶±ğ(¶ººÅ·Ö¸ô)\n"
-    "  --minz <z> --maxz <z>    »òÓÃ·¶Î§±íÊ¾Ëõ·Å¼¶±ğ\n"
-    "  --bbox a,b,c,d           ±ß½ç¿ò:×îĞ¡¾­¶È,×îĞ¡Î³¶È,×î´ó¾­¶È,×î´óÎ³¶È(WGS84¶ÈÊı)\n"
-    "  --poly lng,lat;lng,lat... ¶à±ßĞÎ¶¥µã(¶ººÅ»ò·ÖºÅ·Ö¸ô)£¬×Ô¶¯±ÕºÏ\n"
-    "  --out <dir>              ÍßÆ¬±£´æÄ¿Â¼£¬Ä¬ÈÏ ./tiles\n"
-    "  --format png|jpg         Êä³ö¸ñÊ½(Í¬Ê±¾ö¶¨µ¥Æ¬ÓëºÏ²¢¸ñÊ½;ÄÚÖÃÍ·½öÖ§³ÖPNG/JPEG)\n"
-    "  --pathstyle <0..3>       ÎÄ¼şÂ·¾¶Ä£°åË÷Òı(Ä¬ÈÏ3)\n"
-    "  --coord wgs84|gcj02      ÊäÈë×ø±êÏµÍ³(Ä¬ÈÏwgs84)\n"
-    "  --proxy host:port        HTTP´úÀí(Ä¬ÈÏÖ±Á¬£¬ĞèÒªÊ±ÌîĞ´ host:port)\n"
-    "  --threads <N>            ²¢·¢Ïß³ÌÊı(Ä¬ÈÏCPUºËÊı)\n"
-    "  --jpgquality <0..1>      JPGÖÊÁ¿(Ä¬ÈÏ0.9)\n"
-    "  --cover                  ¸²¸ÇÒÑ´æÔÚµÄÍßÆ¬\n"
-    "  --merge                  ÏÂÔØºó°´¼¶±ğºÏ²¢ÎªÕûÍ¼\n"
-    "  --errortype <0|1|2>      0=Ìø¹ı´íÎó,1=ÖØÊÔÖÁ³É¹¦,2=¹Ì¶¨´ÎÊıÖØÊÔ(Ä¬ÈÏ1)\n"
-    "  --retrytimes <N>         errortype=2Ê±µÄÖØÊÔ´ÎÊı\n"
-    "  -h,--help                ÏÔÊ¾´Ë°ïÖú\n";
+    "download é€‰é¡¹:\n"
+    "  --provider <name>        å†…ç½®å›¾å±‚(ç”¨ list æŸ¥çœ‹)ï¼Œæˆ–ä¸ --url ä¸€èµ·ä½¿ç”¨\n"
+    "  --url <template>         è‡ªå®šä¹‰ç“¦ç‰‡URLæ¨¡æ¿ï¼Œå« {z}/{x}/{y} ä¸ {a-z}/{1-9} å­åŸŸ\n"
+    "  --name <name>            å›¾å±‚å(å½±å“Bing/Tencentæ–¹è¨€URL)ï¼Œé»˜è®¤ Custom\n"
+    "  --zooms <10,11,12>       æŒ‡å®šç¼©æ”¾çº§åˆ«(é€—å·åˆ†éš”)\n"
+    "  --minz <z> --maxz <z>    æˆ–ç”¨èŒƒå›´è¡¨ç¤ºç¼©æ”¾çº§åˆ«\n"
+    "  --bbox a,b,c,d           è¾¹ç•Œæ¡†:æœ€å°ç»åº¦,æœ€å°çº¬åº¦,æœ€å¤§ç»åº¦,æœ€å¤§çº¬åº¦(WGS84åº¦æ•°)\n"
+    "  --poly lng,lat;lng,lat... å¤šè¾¹å½¢é¡¶ç‚¹(é€—å·æˆ–åˆ†å·åˆ†éš”)ï¼Œè‡ªåŠ¨é—­åˆ\n"
+    "  --out <dir>              ç“¦ç‰‡ä¿å­˜ç›®å½•ï¼Œé»˜è®¤ ./tiles\n"
+    "  --format png|jpg         è¾“å‡ºæ ¼å¼(åŒæ—¶å†³å®šå•ç‰‡ä¸åˆå¹¶æ ¼å¼;å†…ç½®å¤´ä»…æ”¯æŒPNG/JPEG)\n"
+    "  --pathstyle <0..3>       æ–‡ä»¶è·¯å¾„æ¨¡æ¿ç´¢å¼•(é»˜è®¤3)\n"
+    "  --coord wgs84|gcj02      è¾“å…¥åæ ‡ç³»ç»Ÿ(é»˜è®¤wgs84)\n"
+    "  --proxy host:port        HTTPä»£ç†(é»˜è®¤ç›´è¿ï¼Œéœ€è¦æ—¶å¡«å†™ host:port)\n"
+    "  --threads <N>            å¹¶å‘çº¿ç¨‹æ•°(é»˜è®¤CPUæ ¸æ•°)\n"
+    "  --jpgquality <0..1>      JPGè´¨é‡(é»˜è®¤0.9)\n"
+    "  --cover                  è¦†ç›–å·²å­˜åœ¨çš„ç“¦ç‰‡\n"
+    "  --merge                  ä¸‹è½½åæŒ‰çº§åˆ«åˆå¹¶ä¸ºæ•´å›¾\n"
+    "  --errortype <0|1|2>      0=è·³è¿‡é”™è¯¯,1=é‡è¯•è‡³æˆåŠŸ,2=å›ºå®šæ¬¡æ•°é‡è¯•(é»˜è®¤1)\n"
+    "  --retrytimes <N>         errortype=2æ—¶çš„é‡è¯•æ¬¡æ•°\n"
+    "  -h,--help                æ˜¾ç¤ºæ­¤å¸®åŠ©\n";
 }
 
 static std::vector<std::string> splitComma(const std::string& s){
@@ -71,7 +71,7 @@ struct Args {
 static bool parseArgs(int argc, char** argv, Args& a){
     std::vector<std::string> av(argv+2, argv+argc);
     auto next = [&](int& i, const std::string& s){
-        if (i+1 >= (int)av.size()){ std::cerr << "È±ÉÙ²ÎÊı: " << s << "\n"; exit(2); }
+        if (i+1 >= (int)av.size()){ std::cerr << "ç¼ºå°‘å‚æ•°: " << s << "\n"; exit(2); }
         return av[++i];
     };
     for (int i=0;i<(int)av.size();++i){
@@ -82,7 +82,7 @@ static bool parseArgs(int argc, char** argv, Args& a){
         else if (s=="--zooms"){ for(auto t:splitComma(next(i,s))) if(!t.empty()) a.zooms.push_back(std::stoi(t)); }
         else if (s=="--minz") a.minz=std::stoi(next(i,s));
         else if (s=="--maxz") a.maxz=std::stoi(next(i,s));
-        else if (s=="--bbox"){ auto v=splitComma(next(i,s)); if(v.size()!=4){std::cerr<<"--bboxĞèÒª4¸öÊı\n";return false;} for(int k=0;k<4;k++)a.bbox[k]=std::stod(v[k]); a.haveBbox=true; }
+        else if (s=="--bbox"){ auto v=splitComma(next(i,s)); if(v.size()!=4){std::cerr<<"--bboxéœ€è¦4ä¸ªæ•°\n";return false;} for(int k=0;k<4;k++)a.bbox[k]=std::stod(v[k]); a.haveBbox=true; }
         else if (s=="--poly") a.poly=next(i,s);
         else if (s=="--out") a.out=next(i,s);
         else if (s=="--format"){ a.format=next(i,s); for(auto&c:a.format)c=(char)tolower((unsigned char)c); }
@@ -97,7 +97,7 @@ static bool parseArgs(int argc, char** argv, Args& a){
         else if (s=="--retrytimes") a.retrytimes=std::stoi(next(i,s));
         else if (s=="-h"||s=="--help"){ a.command="help"; return true; }
         else if (s=="list"){ a.command="list"; }
-        else { std::cerr << "Î´Öª²ÎÊı: " << s << "\n"; return false; }
+        else { std::cerr << "æœªçŸ¥å‚æ•°: " << s << "\n"; return false; }
     }
     return true;
 }
@@ -106,7 +106,7 @@ static std::vector<MapPolygon> buildMapPolygons(const Args& a){
     std::vector<MercatorPoint> pts;
     if (!a.poly.empty()){
         std::string s = a.poly;
-        for (auto& c : s) if (c==';'||c=='£¬') c=',';
+        for (auto& c : s) if (c==';'||c=='ï¼Œ') c=',';
         auto pairs = splitComma(s);
         for (size_t i=0;i+1<pairs.size();i+=2){
             if(pairs[i].empty()||pairs[i+1].empty()) continue;
@@ -117,7 +117,7 @@ static std::vector<MapPolygon> buildMapPolygons(const Args& a){
     } else if (a.haveBbox){
         LngLatPoint corners[4]={{a.bbox[0],a.bbox[1]},{a.bbox[2],a.bbox[1]},{a.bbox[2],a.bbox[3]},{a.bbox[0],a.bbox[3]}};
         for (auto& c:corners){ LngLatPoint p(c.lng,c.lat); if(a.coordSystem==1)p=GeoUtils::gcj02_To_wgs84(p); pts.push_back(GeoUtils::LngLat2Mercator(p)); }
-    } else { std::cerr << "´íÎó: ĞèÒª --bbox »ò --poly\n"; exit(2); }
+    } else { std::cerr << "é”™è¯¯: éœ€è¦ --bbox æˆ– --poly\n"; exit(2); }
     MapPolygon poly; poly.path = pts; return {poly};
 }
 
@@ -128,7 +128,7 @@ int main(int argc, char** argv){
     std::string first = argv[1];
     if (first=="-h"||first=="--help"){ printUsage(); return 0; }
     if (first=="list"){
-        std::cout << "¿ÉÓÃÍ¼²ã:\n";
+        std::cout << "å¯ç”¨å›¾å±‚:\n";
         for (auto& p : provider::all()) std::cout << "  " << p.alias << " / " << p.name << " : " << p.note << "\n";
         return 0;
     }
@@ -142,21 +142,21 @@ int main(int argc, char** argv){
     const Provider* prov = nullptr;
     if (!a.provider.empty()){
         prov = provider::findByName(a.provider);
-        if (!prov){ std::cerr << "Î´ÖªÍ¼²ã: " << a.provider << "\n"; return 1; }
+        if (!prov){ std::cerr << "æœªçŸ¥å›¾å±‚: " << a.provider << "\n"; return 1; }
         cfg.tileUrl = prov->baseUrl; cfg.tileName = prov->name;
         cfg.pathStyleIndex = prov->pathStyleIndex; cfg.imgType = prov->imgType;
         cfg.oriImgType = prov->oriImgType;
     } else if (!a.url.empty()){
         cfg.tileUrl = a.url; cfg.tileName = a.name;
     } else {
-        std::cerr << "´íÎó: ĞèÒª --provider »ò --url\n"; return 1;
+        std::cerr << "é”™è¯¯: éœ€è¦ --provider æˆ– --url\n"; return 1;
     }
 
     if (a.zooms.empty()){
-        if (a.minz<0||a.maxz<0){ std::cerr << "´íÎó: ĞèÒª --zooms »ò --minz/--maxz\n"; return 1; }
+        if (a.minz<0||a.maxz<0){ std::cerr << "é”™è¯¯: éœ€è¦ --zooms æˆ– --minz/--maxz\n"; return 1; }
         for (int z=a.minz;z<=a.maxz;++z) a.zooms.push_back(z);
     }
-    if (a.zooms.empty()){ std::cerr << "´íÎó: Ã»ÓĞÖ¸¶¨Ëõ·Å¼¶±ğ\n"; return 1; }
+    if (a.zooms.empty()){ std::cerr << "é”™è¯¯: æ²¡æœ‰æŒ‡å®šç¼©æ”¾çº§åˆ«\n"; return 1; }
 
     cfg.tileName = a.name;
     cfg.pathStyleIndex = a.pathstyle;
@@ -183,11 +183,11 @@ int main(int argc, char** argv){
     std::vector<LayerInst> layers;
     for (int z : a.zooms){
         LayerInst inst = task::calcLayerInst(z, polys, cfg);
-        if (inst.realCount==0){ std::cout << "[mapdl] µÚ"<<z<<"¼¶ÔÚÇøÓòÄÚÎŞÍßÆ¬£¬Ìø¹ı\n"; continue; }
+        if (inst.realCount==0){ std::cout << "[mapdl] ç¬¬"<<z<<"çº§åœ¨åŒºåŸŸå†…æ— ç“¦ç‰‡ï¼Œè·³è¿‡\n"; continue; }
         totalTiles += inst.realCount;
         layers.push_back(inst);
     }
-    std::cout << "[mapdl] ¼ÆËãÍê³É£º¹² " << totalTiles << " Æ¬ (¸÷¼¶±ğ " << layers.size() << ")\n";
+    std::cout << "[mapdl] è®¡ç®—å®Œæˆï¼šå…± " << totalTiles << " ç‰‡ (å„çº§åˆ« " << layers.size() << ")\n";
 
     long downloadedTotal=0, errorsTotal=0;
     for (auto& inst : layers){
@@ -196,10 +196,10 @@ int main(int argc, char** argv){
         long got = inst.realCount - (long)errs.size();
         downloadedTotal += got;
         errorsTotal += errs.size();
-        std::cout << "[mapdl] µÚ"<<inst.z<<"¼¶£ºÏÂÔØ "<<got<<" / "<<inst.realCount
-                  << "£¬´íÎó "<<errs.size()<<"\n";
+        std::cout << "[mapdl] ç¬¬"<<inst.z<<"çº§ï¼šä¸‹è½½ "<<got<<" / "<<inst.realCount
+                  << "ï¼Œé”™è¯¯ "<<errs.size()<<"\n";
         if (cfg.isMergeTile){ task::mergeLayer(inst, cfg); }
     }
-    std::cout << "[mapdl] Íê³É£º³É¹¦ "<<downloadedTotal<<"£¬´íÎó "<<errorsTotal<<"£¬Ä¿Â¼ "<<cfg.savePath<<"\n";
+    std::cout << "[mapdl] å®Œæˆï¼šæˆåŠŸ "<<downloadedTotal<<"ï¼Œé”™è¯¯ "<<errorsTotal<<"ï¼Œç›®å½• "<<cfg.savePath<<"\n";
     return errorsTotal>0 ? 1 : 0;
 }

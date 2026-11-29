@@ -15,8 +15,6 @@ public:
     void mergeTileFile(const std::string& pathAndName, long posX, long posY, bool flag);
     // Write canvas to disk; format: png|jpg|webp. returns output path or "" on failure/oversize.
     std::string output(const std::string& dir, const std::string& name, const std::string& format);
-    int width() const { return m_w; }
-    int height() const { return m_h; }
     void destroy();
 private:
     std::vector<uint8_t> m_canvas; // w*h*4 RGBA

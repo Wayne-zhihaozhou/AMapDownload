@@ -1,4 +1,4 @@
-﻿SHELL := cmd
+SHELL := cmd
 
 CXX        = cl.exe
 TARGET     = build\mapdl.exe
@@ -6,7 +6,7 @@ TARGET     = build\mapdl.exe
 SOURCES    = src\geo.cpp src\http.cpp src\img.cpp src\main.cpp src\merge.cpp src\provider.cpp src\task.cpp src\url.cpp
 OBJECTS    = build\geo.obj build\http.obj build\img.obj build\main.obj build\merge.obj build\provider.obj build\task.obj build\url.obj
 
-CXXFLAGS   = /std:c++17 /W3 /EHsc /O2 /Iinclude /c
+CXXFLAGS   = /std:c++17 /W3 /EHsc /O2 /Iinclude /c /utf-8
 LINKFLAGS  = /SUBSYSTEM:CONSOLE
 
 all: $(TARGET)

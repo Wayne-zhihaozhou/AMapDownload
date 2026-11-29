@@ -7,7 +7,7 @@
 namespace provider {
 
 static const Provider kProviders[] = {
-    {"amap", "高德地图", "https://webrd0{1-4}.is.autonavi.com/appmaptile?x={x}&y={y}&z={z}&lang=zh_cn&size=1&scl=1&style=8", 3, 1, "png", 1, "高德地图(中国.gcj02,子域s=1-4)"},
+    {"amap", "高德地图", "https://webrd0{1-4}.is.autonavi.com/appmaptile?x={x}&y={y}&z={z}&lang=zh_cn&size=1&scl=1&style=8", 3, 1, "png", "高德地图(中国.gcj02,子域s=1-4)"},
 };
 
 const std::vector<Provider>& all() {

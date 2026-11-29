@@ -82,8 +82,6 @@ TaskBlockDivide blockDivide(long xStart, long xEnd, long yStart, long yEnd, doub
         br[1] = std::min(y + step - 1, yEnd);
         r.yRanges.push_back(br);
     }
-    r.countX = (long)r.xRanges.size();
-    r.countY = (long)r.yRanges.size();
     return r;
 }
 
@@ -129,24 +127,21 @@ LayerInst calcLayerInst(int zoom, const std::vector<MapPolygon>& polygons, const
     }
     TaskBlockDivide td = blockDivide(xStart, xEnd, yStart, yEnd, d);
 
-    long totalReal = 0, totalAll = 0; int bi = 0;
+    long totalReal = 0; int bi = 0;
     for (auto& xr : td.xRanges)
         for (auto& yr : td.yRanges){
             std::string name = "blk_" + std::to_string(bi++);
             BlockRange br;
             br.x0 = xr[0]; br.x1 = xr[1]; br.y0 = yr[0]; br.y1 = yr[1];
-            br.allCount = (br.x1 - br.x0 + 1) * (br.y1 - br.y0 + 1);
             long real = 0;
             for (long x = br.x0; x <= br.x1; ++x)
                 for (long y = br.y0; y <= br.y1; ++y){
                     if (tileInAnyPolygon(GeoUtils::getTile(zoom, x, y), polygons)) ++real;
                 }
-            br.realCount = real; totalReal += real; totalAll += br.allCount;
+            br.realCount = real;
             inst.blocks[name] = br;
         }
     inst.realCount = totalReal;
-    inst.allCount = totalAll;
-    inst.needMerge = (totalReal > 0);
     return inst;
 }
 
@@ -201,13 +196,10 @@ std::map<std::string, ErrorTile> errorRetry(LayerInst& inst, std::map<std::strin
     while (true){
         if (errors.empty()) break;
         std::vector<std::pair<std::string, ErrorTile>> list(errors.begin(), errors.end());
-        std::vector<std::string> styleList; // unused placeholder
-        (void)styleList;
         std::string style = pathStyleOf(cfg);
         int threads = cfg.threads > 0 ? cfg.threads : cpuCount();
         std::mutex errMtx;
         std::atomic<long> ok{0};
-        std::atomic<int> nextIdx{0};
         auto worker = [&](const ErrorTile& et){
             HttpClient http(cfg.proxy);
             std::string u = url::getDialectUrl(cfg.tileName, cfg.tileUrl, et.z, et.x, et.y);

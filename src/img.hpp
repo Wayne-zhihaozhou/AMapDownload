@@ -13,7 +13,5 @@ struct RgbaImage {
 
 namespace img {
     RgbaImage readTile(const std::string& path);
-    RgbaImage readTileMem(const std::vector<uint8_t>& data);
     bool writeImage(const RgbaImage& im, const std::string& path, const std::string& format, float jpgQuality = 0.9f);
-    bool saveRaw(const std::vector<uint8_t>& data, const std::string& path);
 };

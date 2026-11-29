@@ -1,4 +1,4 @@
-﻿#include "img.hpp"
+#include "img.hpp"
 #include <windows.h>
 #include <gdiplus.h>
 #include <cstring>
@@ -78,20 +78,6 @@ static IStream* memToIStream(const std::vector<uint8_t>& data) {
     return stm;
 }
 
-RgbaImage readTileMem(const std::vector<uint8_t>& data) {
-    ensureGdiplus();
-    RgbaImage im;
-    if (data.empty()) return im;
-    IStream* stm = memToIStream(data);
-    if (!stm) return im;
-    Gdiplus::Image* img = Gdiplus::Image::FromStream(stm);
-    stm->Release();
-    if (!img) return im;
-    toRgba(img, im);
-    delete img;
-    return im;
-}
-
 static bool writeGdiplus(const RgbaImage& im, const std::string& path, const std::string& format, float jpgQuality) {
     (void)jpgQuality;
     ensureGdiplus();
@@ -117,11 +103,4 @@ bool writeImage(const RgbaImage& im, const std::string& path, const std::string&
     return writeGdiplus(im, path, format, jpgQuality);
 }
 
-bool saveRaw(const std::vector<uint8_t>& data, const std::string& path) {
-    FILE* f = fopen(path.c_str(), "wb");
-    if (!f) return false;
-    size_t n = data.empty() ? 0 : fwrite(data.data(), 1, data.size(), f);
-    fclose(f);
-    return n == data.size();
-}
 }

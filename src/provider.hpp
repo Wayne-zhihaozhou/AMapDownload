@@ -11,7 +11,6 @@ struct Provider {
     int pathStyleIndex = 3;
     int imgType = 1;
     std::string oriImgType = "png";
-    int coordSystem = 0;   // 0=wgs84, 1=gcj02 (input coordinate interpretation)
     std::string note;
 };
 

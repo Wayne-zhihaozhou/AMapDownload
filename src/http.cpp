@@ -1,4 +1,4 @@
-#define NOMINMAX
+﻿#define NOMINMAX
 #include "http.hpp"
 #include <windows.h>
 #include <wininet.h>

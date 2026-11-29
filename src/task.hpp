@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "geo.hpp"
 #include <vector>
 #include <map>
@@ -12,20 +12,17 @@ struct BlockRange {
     long x0, x1, y0, y1;      // inclusive tile indices relative to layer origin added by caller
     std::string name;
     long realCount = 0;
-    long allCount = 0;
 };
 
 struct TaskBlockDivide {
     std::vector<std::array<long,2>> xRanges, yRanges;
-    long countX = 0, countY = 0;
 };
 
 struct LayerInst {
     int z = 0;
     std::vector<MapPolygon> polygons;
     long xStart=0, xEnd=0, yStart=0, yEnd=0;
-    long realCount = 0, allCount = 0;
-    bool needMerge = false;
+    long realCount = 0;
     std::map<std::string, BlockRange> blocks;
 };
 
