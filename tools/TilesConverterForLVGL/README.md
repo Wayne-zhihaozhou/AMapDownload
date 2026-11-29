@@ -20,11 +20,6 @@ lvglConverter <inputFolder> [options]
 | `--ignore-existing` | 若某瓦片的 `.bin` 已存在且大小为规定长度(131076 字节),则跳过不重写。 |
 | `-h`, `--help` | 打印帮助并退出。 |
 
-* 输出格式固定为 `RGB565SWAP`(大端写入,高字节在前),无其他可选格式。
-* 额外支持（不影响原有行为）：`-help` 等价于 `--help`。
-
-> 参数顺序任意,例如 `"C:\tiles" --output "C:\out"` 也可以。
-
 ---
 
 ## 3. 输入目录结构(重要)
