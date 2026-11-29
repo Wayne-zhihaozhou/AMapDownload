@@ -26,6 +26,15 @@ static int cpuCount(){
     return hc > 0 ? (int)hc : 4;
 }
 
+// Tile download is bound by connection setup, not CPU. Scale the default worker
+// count well past core count so sockets stay busy, clamped to a sane ceiling.
+static int defaultThreads(){
+    int t = cpuCount() * 4;
+    if (t < 16) t = 16;
+    if (t > 96) t = 96;
+    return t;
+}
+
 static bool fileExists(const std::string& path){
     FILE* f = fopen(path.c_str(), "rb");
     if (!f) return false;
@@ -147,7 +156,7 @@ LayerInst calcLayerInst(int zoom, const std::vector<MapPolygon>& polygons, const
 
 std::map<std::string, ErrorTile> downloadLayer(LayerInst& inst, const DownloadConfig& cfg){
     std::map<std::string, ErrorTile> errors;
-    int threads = cfg.threads > 0 ? cfg.threads : cpuCount();
+    int threads = cfg.threads > 0 ? cfg.threads : defaultThreads();
     struct TileReq { std::string blockName; int z; long x, y; };
     std::vector<TileReq> reqs;
     for (auto& kv : inst.blocks){
@@ -162,6 +171,9 @@ std::map<std::string, ErrorTile> downloadLayer(LayerInst& inst, const DownloadCo
     std::atomic<size_t> idx{0};
     std::mutex mtx;
     auto worker = [&](){
+        // One persistent connection pool per worker: tiles on the same host reuse
+        // a single keep-alive socket instead of opening a new one each request.
+        HttpClient http(cfg.proxy);
         while (true){
             size_t i = idx.fetch_add(1);
             if (i >= reqs.size()) break;
@@ -174,7 +186,6 @@ std::map<std::string, ErrorTile> downloadLayer(LayerInst& inst, const DownloadCo
             std::vector<std::string> bases = url::expandUrl(cfg.tileUrl);
             for (auto& base : bases){
                 std::string u = url::getDialectUrl(cfg.tileName, base, r.z, r.x, r.y);
-                HttpClient http(cfg.proxy);
                 HttpRes res = http.getFileBytes(u, cfg.maxRetryPerTile);
                 if (res.ok && !res.data.empty()){
                     if (saveTileBytes(res.data, pathAndName, cfg)){ saved = true; break; }
@@ -206,16 +217,16 @@ std::map<std::string, ErrorTile> errorRetry(LayerInst& inst, std::map<std::strin
         ++round;
         std::vector<std::pair<std::string, ErrorTile>> list(errors.begin(), errors.end());
         std::string style = pathStyleOf(cfg);
-        int threads = cfg.threads > 0 ? cfg.threads : cpuCount();
+        int threads = cfg.threads > 0 ? cfg.threads : defaultThreads();
         std::mutex errMtx;
         std::atomic<long> ok{0};
         auto worker = [&](const ErrorTile& et){
+            HttpClient http(cfg.proxy);
             // 与主下载一致，先展开子域占位符({1-4}/{a-c})。
             std::vector<std::string> bases = url::expandUrl(cfg.tileUrl);
             bool saved = false;
             for (auto& base : bases){
                 std::string u = url::getDialectUrl(cfg.tileName, base, et.z, et.x, et.y);
-                HttpClient http(cfg.proxy);
                 HttpRes res = http.getFileBytes(u, cfg.maxRetryPerTile);
                 if (res.ok && !res.data.empty()){
                     std::string pathAndName = tilePath(cfg, style, et.z, et.x, et.y);

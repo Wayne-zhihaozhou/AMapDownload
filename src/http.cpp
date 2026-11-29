@@ -2,6 +2,7 @@
 #include "http.hpp"
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <windows.h>
 #include <string>
 #include <vector>
 #include <cctype>
@@ -10,21 +11,47 @@
 #pragma comment(lib, "ws2_32.lib")
 
 // Self-contained HTTP/1.1 GET over raw Winsock sockets (no Wininet dependency).
-// Uses SO_CONNECT_TIMEOUT so an unroutable address (e.g. blackholed IPv6) fails
-// fast instead of blocking; honors Content-Length / chunked framing; retries the
-// whole request to tolerate transient DNS/connect blips.
+// Keeps a per-host persistent connection (keep-alive) and caches DNS results so
+// that many small tile requests reuse one TCP stream instead of paying a handshake
+// + slow-start for every request. SO_CONNECT_TIMEOUT makes an unroutable address
+// (e.g. blackholed IPv6) fail fast; honors Content-Length / chunked framing.
 
 namespace {
 
 #ifndef SO_CONNECT_TIMEOUT
 #define SO_CONNECT_TIMEOUT 0x1206
 #endif
+#ifndef TCP_NODELAY
+#define TCP_NODELAY 1
+#endif
+
+struct DnsEntry { addrinfo* res; uint64_t expireMs; };
+
+std::map<std::string, DnsEntry> g_dnsCache;
+std::mutex g_dnsMutex;
 
 void ensureWSA() {
     static bool inited = false;
     if (inited) return;
     WSADATA d{};
     if (WSAStartup(MAKEWORD(2, 2), &d) == 0) inited = true;
+}
+
+addrinfo* dnsResolve(const std::string& host, const std::string& portStr) {
+    std::lock_guard<std::mutex> lk(g_dnsMutex);
+    std::string key = host + ":" + portStr;
+    uint64_t now = GetTickCount64();
+    auto it = g_dnsCache.find(key);
+    if (it != g_dnsCache.end() && it->second.expireMs > now) return it->second.res;
+    if (it != g_dnsCache.end()) { freeaddrinfo(it->second.res); g_dnsCache.erase(it); }
+    addrinfo hints{};
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_protocol = IPPROTO_TCP;
+    addrinfo* res = nullptr;
+    if (getaddrinfo(host.c_str(), portStr.c_str(), &hints, &res) != 0 || !res) return nullptr;
+    g_dnsCache[key] = { res, now + 300000ULL };
+    return res;
 }
 
 bool parseUrl(const std::string& url, std::string& scheme, std::string& host, int& port, std::string& path) {
@@ -60,7 +87,6 @@ bool parseUrl(const std::string& url, std::string& scheme, std::string& host, in
     return !host.empty();
 }
 
-// Send all bytes, looping over partial writes.
 bool sendAll(SOCKET sock, const std::string& data) {
     size_t sent = 0;
     while (sent < data.size()) {
@@ -75,25 +101,20 @@ SOCKET connectTo(const std::string& host, int port, const std::string& proxyHost
     ensureWSA();
     std::string connHost = useProxy ? proxyHost : host;
     int connPort = useProxy ? proxyPort : port;
-    addrinfo hints{};
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-    hints.ai_protocol = IPPROTO_TCP;
-    addrinfo* res = nullptr;
-    std::string portStr = std::to_string(connPort);
-    int gi = getaddrinfo(connHost.c_str(), portStr.c_str(), &hints, &res);
-    if (gi != 0 || !res) return INVALID_SOCKET;
+    addrinfo* res = dnsResolve(connHost, std::to_string(connPort));
+    if (!res) return INVALID_SOCKET;
     SOCKET sock = INVALID_SOCKET;
     for (addrinfo* p = res; p; p = p->ai_next) {
         SOCKET s = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
         if (s != INVALID_SOCKET) {
-            int ct = 8000;
+            int flag = 1;
+            setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char*)&flag, sizeof(flag));
+            int ct = 5000;
             setsockopt(s, SOL_SOCKET, SO_CONNECT_TIMEOUT, (const char*)&ct, sizeof(ct));
             if (connect(s, p->ai_addr, (int)p->ai_addrlen) == 0) { sock = s; break; }
             closesocket(s);
         }
     }
-    freeaddrinfo(res);
     return sock;
 }
 
@@ -113,7 +134,7 @@ std::string findHeader(const std::string& headerBlock, const std::string& name) 
             key = key.substr(a, b - a);
             if (key == name) {
                 std::string val = line.substr(colon + 1);
-                a = 0; b = val.size();
+                a = 0, b = val.size();
                 while (a < b && isspace((unsigned char)val[a])) a++;
                 while (b > a && isspace((unsigned char)val[b - 1])) b--;
                 return val.substr(a, b - a);
@@ -141,7 +162,7 @@ bool decodeChunked(SOCKET sock, std::vector<uint8_t>& initial, std::vector<uint8
     while (true) {
         size_t eol = s.find("\r\n", pos);
         if (eol == std::string::npos) {
-            char tmp[4096];
+            char tmp[16384];
             int n = recv(sock, tmp, sizeof(tmp), 0);
             if (n <= 0) return false;
             s.append(tmp, n);
@@ -172,7 +193,7 @@ bool decodeChunked(SOCKET sock, std::vector<uint8_t>& initial, std::vector<uint8
 
 bool readResponse(SOCKET sock, long& status, std::string& headerBlock, std::vector<uint8_t>& body) {
     std::string raw;
-    char tmp[4096];
+    char tmp[16384];
     while (true) {
         int n = recv(sock, tmp, sizeof(tmp), 0);
         if (n <= 0) return false;
@@ -219,6 +240,12 @@ bool readResponse(SOCKET sock, long& status, std::string& headerBlock, std::vect
     return true;
 }
 
+std::string headerToLower(const std::string& v) {
+    std::string r = v;
+    for (char& c : r) c = (char)tolower((unsigned char)c);
+    return r;
+}
+
 } // namespace
 
 HttpClient::HttpClient(const std::string& proxy, const std::string& userAgent)
@@ -226,7 +253,11 @@ HttpClient::HttpClient(const std::string& proxy, const std::string& userAgent)
     ensureWSA();
 }
 
-HttpClient::~HttpClient() {}
+HttpClient::~HttpClient() {
+    std::lock_guard<std::mutex> lk(m_mtx);
+    for (auto& kv : m_pool) closesocket(kv.second.sock);
+    m_pool.clear();
+}
 
 HttpRes HttpClient::getFileBytes(const std::string& url0, int retry) {
     const int maxAttempts = retry + 1;
@@ -246,11 +277,22 @@ HttpRes HttpClient::getFileBytes(const std::string& url0, int retry) {
                     proxyHost = proxyHost.substr(0, colon);
                 }
             }
-            SOCKET sock = connectTo(host, port, proxyHost, proxyPort, useProxy);
-            if (sock == INVALID_SOCKET) break;
-            int ms = 15000;
-            setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, (const char*)&ms, sizeof(ms));
-            setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, (const char*)&ms, sizeof(ms));
+            std::string connKey = useProxy ? (proxyHost + ":" + std::to_string(proxyPort)) : (host + ":" + std::to_string(port));
+
+            SOCKET sock;
+            {
+                std::lock_guard<std::mutex> lk(m_mtx);
+                auto it = m_pool.find(connKey);
+                if (it != m_pool.end() && it->second.sock != INVALID_SOCKET) {
+                    sock = it->second.sock;
+                } else {
+                    sock = connectTo(host, port, proxyHost, proxyPort, useProxy);
+                    if (sock == INVALID_SOCKET) break;
+                    PConn c{}; c.sock = sock; c.host = host; c.port = port;
+                    m_pool[connKey] = c;
+                }
+            }
+
             std::string req;
             if (useProxy) {
                 req = "GET http://" + host + path + " HTTP/1.1\r\n";
@@ -261,10 +303,20 @@ HttpRes HttpClient::getFileBytes(const std::string& url0, int retry) {
             }
             req += "User-Agent: " + m_ua + "\r\n";
             req += "Accept: */*\r\n";
-            req += "Connection: close\r\n\r\n";
+            req += "Connection: keep-alive\r\n\r\n";
             long status = 0; std::string headerBlock; std::vector<uint8_t> body;
             bool got = sendAll(sock, req) && readResponse(sock, status, headerBlock, body);
-            closesocket(sock);
+
+            std::string connHdr = headerToLower(findHeader(headerBlock, "connection"));
+            bool serverClose = (connHdr == "close" || connHdr == "terminate");
+
+            if (!got || serverClose) {
+                std::lock_guard<std::mutex> lk(m_mtx);
+                auto it = m_pool.find(connKey);
+                if (it != m_pool.end() && it->second.sock != INVALID_SOCKET) closesocket(it->second.sock);
+                m_pool.erase(connKey);
+            }
+
             if (!got) break;
             if (status >= 300 && status < 400) {
                 std::string loc = findHeader(headerBlock, "location");
@@ -276,7 +328,7 @@ HttpRes HttpClient::getFileBytes(const std::string& url0, int retry) {
             }
             break;
         }
-        if (okOnce) { /* unreachable, kept for clarity */ }
+        if (okOnce) { /* reserved */ }
     }
     HttpRes res; res.ok = false; res.status = 0; return res;
 }
