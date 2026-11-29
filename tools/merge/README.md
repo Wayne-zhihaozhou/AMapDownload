@@ -4,22 +4,6 @@
 
 它与顶层的下载器 `mapdl.exe` 是两个相互独立的项目：下载器负责下载瓦片，本工具只负责合并，互不混合。
 
-## 依赖
-
-- Windows + MSYS2/MinGW toolchain（`g++`，支持 C++17）
-- 共享源码：`../../src/` 下的 `geo.cpp`、`http.cpp`、`img.cpp`、`json.cpp`、`merge.cpp`、`regiondb.cpp`、`task.cpp`、`url.cpp`
-- 区域配置：`../mapdl_regions.json`（运行目录需能访问到该文件）
-
-## 编译
-
-```bash
-cd merge
-make            # 产出 build/mapdl-merge.exe
-make clean      # 清理 build/
-```
-
-Makefile 会把 `../../src/` 下的共享源码与本项目的 `main.cpp` 链接为单个可执行文件 `build/mapdl-merge.exe`。
-
 ## 用法
 
 工具本身即合并功能，无需子命令前缀，直接带选项调用：
