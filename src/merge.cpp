@@ -1,4 +1,4 @@
-﻿#include "merge.hpp"
+#include "merge.hpp"
 #include "img.hpp"
 #include <string>
 #include <windows.h>
@@ -45,11 +45,11 @@ void MergeEngine::mergeTileFile(const std::string& pathAndName, long posX, long 
 }
 
 std::string MergeEngine::output(const std::string& dir, const std::string& name, const std::string& format){
-    if ((long)m_w > 65535 || (long)m_h > 65535) return ""; // encode limit
+    if ((long)m_w > 65535 || (long)m_h > 65535) return "";
     makeDirs(dir);
     std::string out = dir + name + "." + format;
     RgbaImage im; im.w=m_w; im.h=m_h; im.px=m_canvas; im.ok=true;
-    bool ok = img::writeImage(im, out, format);
+    bool ok = img::writeImage(im, out);
     return ok ? out : "";
 }
 

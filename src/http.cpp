@@ -10,12 +10,6 @@
 #include <utility>
 #pragma comment(lib, "ws2_32.lib")
 
-// Self-contained HTTP/1.1 GET over raw Winsock sockets (no Wininet dependency).
-// Keeps a per-host persistent connection (keep-alive) and caches DNS results so
-// that many small tile requests reuse one TCP stream instead of paying a handshake
-// + slow-start for every request. SO_CONNECT_TIMEOUT makes an unroutable address
-// (e.g. blackholed IPv6) fail fast; honors Content-Length / chunked framing.
-
 namespace {
 
 #ifndef SO_CONNECT_TIMEOUT
@@ -246,7 +240,7 @@ std::string headerToLower(const std::string& v) {
     return r;
 }
 
-} // namespace
+}
 
 HttpClient::HttpClient(const std::string& proxy, const std::string& userAgent)
 : m_ua(userAgent.empty() ? "Mozilla/5.0 (Windows 10; map-download)" : userAgent), m_proxy(proxy) {
@@ -328,7 +322,7 @@ HttpRes HttpClient::getFileBytes(const std::string& url0, int retry) {
             }
             break;
         }
-        if (okOnce) { /* reserved */ }
+        if (okOnce) {}
     }
     HttpRes res; res.ok = false; res.status = 0; return res;
 }

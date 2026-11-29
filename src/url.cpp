@@ -4,24 +4,19 @@
 #include <sstream>
 #include <cctype>
 
-// URL building tools: subdomain expansion, dialect placeholder substitution,
-// path-style tile file naming.
 namespace url {
 
 const std::vector<std::string> PATH_STYLES = {
-    "{z}/{x}/{y}",   // index 0: standard directory style
-    "{z}/{xy}",      // index 1: merged xy
-    "{z}/{xz}{y}",   // index 2: xz concatenated with y
-    "{z}/{x}/{y}"    // index 3: standard directory style (default)
+    "{z}/{x}/{y}",
+    "{z}/{xy}",
+    "{z}/{xz}{y}",
+    "{z}/{x}/{y}"
 };
 
-// Expand mirror/subdomain placeholders ({s}, {a-c}, {1-4}) into full URLs by
-// substituting values into the template, while leaving coordinate placeholders
-// ({x},{y},{z}) intact for later getDialectUrl substitution.
 std::vector<std::string> expandUrl(const std::string& url) {
     struct Ph { std::string inner; };
     std::vector<Ph> phs;
-    std::vector<std::string> segs;   // text between/around placeholders
+    std::vector<std::string> segs;
     size_t i = 0, last = 0;
     while (i < url.size()) {
         if (url[i] == '{') {
@@ -52,7 +47,6 @@ std::vector<std::string> expandUrl(const std::string& url) {
                 vals.push_back("{" + inner + "}");
             }
         } else {
-            // single token placeholder (e.g. {x},{y},{z}): preserve literally
             vals.push_back("{" + inner + "}");
         }
         return vals;
@@ -61,8 +55,6 @@ std::vector<std::string> expandUrl(const std::string& url) {
     std::vector<std::vector<std::string>> valLists;
     for (auto& ph : phs) valLists.push_back(expandGroup(ph.inner));
 
-    // Enumerate the cartesian product via mixed-radix indices, interleaving each
-    // placeholder's chosen value with the surrounding template segments.
     size_t total = 1;
     for (auto& vl : valLists) total *= vl.size();
     std::vector<std::string> out;
@@ -83,8 +75,7 @@ std::vector<std::string> expandUrl(const std::string& url) {
     return out;
 }
 
-std::string getDialectUrl(const std::string& tileName, const std::string& oriUrl, int z, long x, long y) {
-    (void)tileName;
+std::string getDialectUrl(const std::string& oriUrl, int z, long x, long y) {
     std::string out = oriUrl;
     auto repl = [](std::string& s, const std::string& from, const std::string& to) {
         size_t pos;
@@ -111,11 +102,9 @@ std::string getFilePathNameNoSuffix(const std::string& pathStyle, int z, long x,
 }
 
 std::string getImageFileSuffix(int imgType, const std::string& oriImgType) {
-    // 主信号来自 --format / provider 的 imgType；oriImgType 仅用于 orig(0) 等未指定场景。
-    if (imgType == 4 || imgType == 5 || imgType == 6) return "jpg";
     if (imgType == 1) return "png";
     if (oriImgType.empty()) return "png";
     return oriImgType;
 }
 
-} // namespace url
+}

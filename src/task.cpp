@@ -15,9 +15,6 @@
 #include <cstdint>
 #include <cmath>
 
-// Task orchestration: tile calculation, threaded download, error retry, merge.
-// Mirrors com.jmd.task.TaskStepFunc / TileCalculationTask / TileDownloadExecInst / TileMergeTask.
-
 namespace task {
 static int cpuCount(){
     SYSTEM_INFO si; GetSystemInfo(&si);
@@ -26,8 +23,6 @@ static int cpuCount(){
     return hc > 0 ? (int)hc : 4;
 }
 
-// Tile download is bound by connection setup, not CPU. Scale the default worker
-// count well past core count so sockets stay busy, clamped to a sane ceiling.
 static int defaultThreads(){
     int t = cpuCount() * 4;
     if (t < 16) t = 16;
@@ -117,8 +112,8 @@ LayerInst calcLayerInst(int zoom, const std::vector<MapPolygon>& polygons, const
     miny = std::max(miny, -RM); maxy = std::min(maxy, RM);
     double xFracMin = (minx / RM + 1.0) / 2.0;
     double xFracMax = (maxx / RM + 1.0) / 2.0;
-    double yFracTop = (1.0 - miny / RM) / 2.0;   // top edge (smaller y index)
-    double yFracBot = (1.0 - maxy / RM) / 2.0;    // bottom edge (larger y index)
+    double yFracTop = (1.0 - miny / RM) / 2.0;
+    double yFracBot = (1.0 - maxy / RM) / 2.0;
     long xStart = std::max(0L, (long)std::floor(xFracMin * n));
     long xEnd   = std::min((long)n - 1, (long)std::ceil(xFracMax * n) - 1);
     long yStart = std::max(0L, (long)std::floor(std::min(yFracTop, yFracBot) * n));
@@ -171,8 +166,6 @@ std::map<std::string, ErrorTile> downloadLayer(LayerInst& inst, const DownloadCo
     std::atomic<size_t> idx{0};
     std::mutex mtx;
     auto worker = [&](){
-        // One persistent connection pool per worker: tiles on the same host reuse
-        // a single keep-alive socket instead of opening a new one each request.
         HttpClient http(cfg.proxy);
         while (true){
             size_t i = idx.fetch_add(1);
@@ -181,11 +174,10 @@ std::map<std::string, ErrorTile> downloadLayer(LayerInst& inst, const DownloadCo
             bool saved = false;
             std::string style = pathStyleOf(cfg);
             std::string pathAndName = tilePath(cfg, style, r.z, r.x, r.y);
-            // 默认跳过已存在的瓦片；--cover 才覆盖重下。
             if (!cfg.isCoverExists && fileExists(pathAndName)){ saved = true; continue; }
             std::vector<std::string> bases = url::expandUrl(cfg.tileUrl);
             for (auto& base : bases){
-                std::string u = url::getDialectUrl(cfg.tileName, base, r.z, r.x, r.y);
+                std::string u = url::getDialectUrl(base, r.z, r.x, r.y);
                 HttpRes res = http.getFileBytes(u, cfg.maxRetryPerTile);
                 if (res.ok && !res.data.empty()){
                     if (saveTileBytes(res.data, pathAndName, cfg)){ saved = true; break; }
@@ -205,10 +197,7 @@ std::map<std::string, ErrorTile> downloadLayer(LayerInst& inst, const DownloadCo
 
 std::map<std::string, ErrorTile> errorRetry(LayerInst& inst, std::map<std::string, ErrorTile>& errors, const DownloadConfig& cfg){
     int type = cfg.errorHandlerType;
-    if (type == 0) return errors; // skip
-    // 上限保护：永远失败的瓦片不能无限重试。
-    //   type==1: 重试至成功，但受 kMaxRoundsType1 限制。
-    //   type==2: 最多重试 retryPasses 轮后放弃。
+    if (type == 0) return errors;
     const int kMaxRoundsType1 = 64;
     int maxRounds = (type == 2) ? std::max(1, cfg.retryPasses) : kMaxRoundsType1;
     int round = 0;
@@ -222,11 +211,10 @@ std::map<std::string, ErrorTile> errorRetry(LayerInst& inst, std::map<std::strin
         std::atomic<long> ok{0};
         auto worker = [&](const ErrorTile& et){
             HttpClient http(cfg.proxy);
-            // 与主下载一致，先展开子域占位符({1-4}/{a-c})。
             std::vector<std::string> bases = url::expandUrl(cfg.tileUrl);
             bool saved = false;
             for (auto& base : bases){
-                std::string u = url::getDialectUrl(cfg.tileName, base, et.z, et.x, et.y);
+                std::string u = url::getDialectUrl(base, et.z, et.x, et.y);
                 HttpRes res = http.getFileBytes(u, cfg.maxRetryPerTile);
                 if (res.ok && !res.data.empty()){
                     std::string pathAndName = tilePath(cfg, style, et.z, et.x, et.y);
@@ -235,11 +223,9 @@ std::map<std::string, ErrorTile> errorRetry(LayerInst& inst, std::map<std::strin
             }
             if (saved){ std::lock_guard<std::mutex> lk(errMtx); ok++; }
         };
-        // simple fan-out over error tiles
         std::vector<std::thread> pool;
         for (auto& et : list) pool.emplace_back(worker, et.second);
         for (auto& t : pool) t.join();
-        // recompute remaining errors by checking files
         std::map<std::string, ErrorTile> remaining;
         for (auto& kv : list){
             std::string pathAndName = tilePath(cfg, style, kv.second.z, kv.second.x, kv.second.y);
@@ -263,7 +249,6 @@ std::string mergeLayer(const LayerInst& inst, const DownloadConfig& cfg){
     MergeEngine mat; mat.init((int)w, (int)h);
     std::string style = pathStyleOf(cfg);
     int threads = cfg.threads > 0 ? cfg.threads : cpuCount();
-    // distribute blocks across threads by iterating tile ranges
     std::atomic<long> nextIdx{0};
     std::vector<std::string> names;
     for (auto& kv : inst.blocks) names.push_back(kv.first);

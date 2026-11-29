@@ -82,4 +82,4 @@ bool isTileInMapPolygon(const Tile& t, const MapPolygon& poly){
     return false;
 }
 
-} // namespace GeoUtils
+}

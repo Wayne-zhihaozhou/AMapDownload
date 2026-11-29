@@ -1,23 +1,23 @@
 # 地图瓦片下载器 (mapdl) — CLI 使用文档
 
-`mapdl.exe` 是一个命令行地图瓦片（Tile）批量下载工具，支持内置图层与自定义 URL 模板，可指定缩放级别、地理范围（边界框/多边形）、并发线程、输出格式，并在下载后按级别合并为整图。
+`mapdl.exe` 是一个命令行地图瓦片（Tile）批量下载工具，内置高德地图数据源（中国 gcj02，子域 s=1–4）。可指定缩放级别、地理范围（边界框/预设区域）、并发线程，并在下载后按级别合并为整图。输出恒为 PNG。
 
-- 语言/平台：C++17 / Windows (MSVC `cl.exe`)
+- 语言/平台：C++17 / Windows
 - 编译产物：`build\mapdl.exe`
-- 依赖：GDI+（Windows 系统图像库，随系统提供），无第三方依赖
+- 依赖：自包含的 stb 图像库（PNG），运行时无第三方 DLL（构建需 MSYS2 GCC）
 
 ---
 
 ## 一、构建与安装
 
-使用 Makefile 通过 MSVC 编译器构建：
+使用 Makefile 通过 GCC 构建：
 
 ```bat
-make            # 或: nmake，生成 build\mapdl.exe
+make            # 生成 build\mapdl.exe
 make clean      # 删除 build\ 目录
 ```
 
-构建需要 `cl.exe`（Visual Studio / Windows SDK 的开发者命令行环境）。产物位于 `build\mapdl.exe`。可将该文件加入 PATH 或直接调用：
+构建需要 `g++`（MSYS2 ucrt64 环境）。产物位于 `build\mapdl.exe`。可将该文件加入 PATH 或直接调用：
 
 ```bat
 .\build\mapdl.exe help
@@ -32,13 +32,13 @@ make clean      # 删除 build\ 目录
 | 命令 | 说明 |
 | --- | --- |
 | `download [options]` | 下载瓦片（默认命令） |
-| `list` | 列出内置可用图层 |
+| `regions` | 列出预设可用区域名与范围 |
 | `help` / `-h` / `--help` | 显示帮助 |
 
 ```bat
 mapdl.exe help
-mapdl.exe list
-mapdl.exe download --provider amap ...
+mapdl.exe regions
+mapdl.exe download --minz 12 --maxz 14 --bbox 120.5,30.2,121.0,30.8 --out tiles\hangzhou
 ```
 
 > 不带任何参数运行会打印帮助信息并退出。
@@ -51,7 +51,6 @@ mapdl.exe download --provider amap ...
 
 ```bat
 mapdl.exe download \
-  --provider amap \
   --minz 12 --maxz 14 \
   --bbox 120.5,30.2,121.0,30.8 \
   --out tiles\hangzhou
@@ -60,38 +59,15 @@ mapdl.exe download \
 ### 2. 用逗号列表指定缩放级别
 
 ```bat
-mapdl.exe download --provider amap --zooms 12,13,14 --bbox 120.5,30.2,121.0,30.8 --out tiles\hz
+mapdl.exe download --zooms 12,13,14 --bbox 120.5,30.2,121.0,30.8 --out tiles\hz
 ```
 
-### 3. 自定义图层 URL（任意瓦片服务）
-
-```bat
-mapdl.exe download \
-  --url "https://tile.example.com/{z}/{x}/{y}.png" \
-  --zooms 10-14 \
-  --bbox 120.0,30.0,121.0,31.0 \
-  --out tiles\custom
-```
-
-### 4. 多边形区域下载 + JPG 格式 + 合并整图
-
-```bat
-mapdl.exe download \
-  --provider amap \
-  --poly 120.5,30.2;121.0,30.2;121.0,30.8;120.5,30.8 \
-  --minz 13 --maxz 15 \
-  --format jpg \
-  --merge \
-  --out tiles\hz_merged
-```
-
-### 6. 按省/市名称下载（预设区域，自动填充经纬度边界框）
+### 3. 按省/市名称下载（预设区域，自动填充经纬度边界框）
 
 不必手填坐标，直接用预设区域名：
 
 ```bat
 mapdl.exe download \
-  --provider amap \
   --region 杭州 \
   --minz 12 --maxz 14 \
   --out tiles\hangzhou
@@ -101,13 +77,12 @@ mapdl.exe download \
 - 区域边界框为 gcj02，默认按 gcj02 处理；若需其他坐标系用 `--coord` 显式指定。
 - 运行 `mapdl.exe regions` 可列出全部可用区域名与范围。
 
-### 5. 对已下载瓦片只做合并（不联网）
+### 4. 对已下载瓦片只做合并（不联网）
 
-地图瓦片此前已下载完毕，现在只想按级别合并成整图时，用 `--no-download` 跳过下载阶段。必须提供与下载时**完全一致**的参数（`--provider/--url`、缩放级别、`--bbox/--poly/--region`、`--pathstyle`、`--out`），否则合并读不到瓦片：
+地图瓦片此前已下载完毕，现在只想按级别合并成整图时，用 `--no-download` 跳过下载阶段。必须提供与下载时**完全一致**的参数（缩放级别、`--bbox/--region`、`--pathstyle`、`--out`），否则合并读不到瓦片：
 
 ```bat
 mapdl.exe download \
-  --provider amap \
   --minz 13 --maxz 15 \
   --bbox 120.5,30.2,121.0,30.8 \
   --pathstyle 3 \
@@ -116,7 +91,7 @@ mapdl.exe download \
 ```
 
 - `--no-download` 会跳过下载阶段（不发起任何网络请求），直接对已存在瓦片执行合并。
-- 合并产物位于 `<out>\tile-merge\z=<级别>.<png|jpg>`，按级别各生成一张整图。
+- 合并产物位于 `<out>\tile-merge\z=<级别>.png`，按级别各生成一张整图。
 - 若某级别尺寸宽或高超过 65535 像素，该级别合并会被自动跳过并打印提示。
 
 ---
@@ -125,21 +100,15 @@ mapdl.exe download \
 
 | 选项 | 说明 | 默认值 |
 | --- | --- | --- |
-| `--provider <name>` | 内置图层名（用 `list` 查看），或与 `--url` 一起使用 | — |
-| `--url <template>` | 自定义瓦片 URL 模板，含 `{z}/{x}/{y}` 与 `{a-z}/{1-9}` 子域占位符 | — |
-| `--name <name>` | 图层名（影响 Bing/Tencent 等方言 URL） | `Custom` |
 | `--zooms <10,11,12>` | 指定缩放级别，逗号分隔 | 与 `--minz/--maxz` 二选一 |
 | `--minz <z> --maxz <z>` | 用范围表示缩放级别 | — |
 | `--bbox a,b,c,d` | 边界框：最小经度,最小纬度,最大经度,最大纬度（WGS84 度数） | 必填 |
-| `--poly lng,lat;lng,lat...` | 多边形顶点（逗号或分号分隔），自动闭合 | 与 `--bbox` 二选一 |
-| `--region <名称>` | 预设省/市区域名，自动填充经纬度边界框（gcj02），用 `regions` 查看所有可用区域 | 与 `--bbox/--poly` 二选一 |
+| `--region <名称>` | 预设省/市区域名，自动填充经纬度边界框（gcj02），用 `regions` 查看所有可用区域 | 与 `--bbox` 二选一 |
 | `--out <dir>` | 瓦片保存目录 | `tiles` |
-| `--format png\|jpg` | 输出格式（同时决定单片与合并格式；GDI+ 支持 PNG/JPEG/BMP） | `png` |
 | `--pathstyle <0..3>` | 文件路径模板索引（见第五节） | `3` |
 | `--coord wgs84\|gcj02` | 输入坐标系统 | `wgs84` |
 | `--proxy host:port` | HTTP 代理 | 直连 |
 | `--threads <N>` | 并发线程数 | CPU 核数 |
-| `--jpgquality <0..1>` | JPG 质量 | `0.9` |
 | `--cover` | 覆盖已存在的瓦片 | 否 |
 | `--no-download` | 跳过下载阶段，仅对已存在瓦片执行合并（需配合 `--merge`） | 否 |
 | `--merge` | 下载后按级别合并为整图 | 否 |
@@ -147,7 +116,7 @@ mapdl.exe download \
 | `--retrytimes <N>` | `errortype=2` 时的重试次数 | `5` |
 | `-h`, `--help` | 显示帮助 | — |
 
-> **必填项**：一次下载必须同时满足 —— ① `--provider` 或 `--url`；② `--zooms` 或 `--minz/--maxz`；③ `--bbox`、`--poly` 或 `--region`。缺少任一都会报错退出（返回码 2）。
+> **必填项**：一次下载必须同时满足 —— ① `--zooms` 或 `--minz/--maxz`；② `--bbox` 或 `--region`。缺少任一都会报错退出（返回码 2）。数据源固定为高德地图，无需指定。
 
 ---
 
@@ -166,17 +135,15 @@ mapdl.exe download \
 
 ## 六、坐标系统说明
 
-- **输入**：通过 `--coord` 指定你提供的 `--bbox` / `--poly` 坐标所属系统，默认 `wgs84`（WGS84/GPS）。
+- **输入**：通过 `--coord` 指定你提供的 `--bbox` 坐标所属系统，默认 `wgs84`（WGS84/GPS）。
 - 若数据来自国内地图（如高德），通常属于 `gcj02`（火星坐标系），请使用 `--coord gcj02`。工具会在内部把 gcj02 转换为 wgs84 后再计算墨卡托瓦片坐标。
-- 内置图层 `amap`（高德）本身基于中国 gcj02 数据，子域为 s=1–4；传入其 bbox/poly 时按实际坐标系用 `--coord` 声明即可。
+- 高德本身基于中国 gcj02 数据，子域为 s=1–4；传入其 bbox 时按实际坐标系用 `--coord` 声明即可。
 
 ---
 
 ## 七、格式与合并
 
-- `--format png`：单片与合并图均为 PNG（默认）。
-- `--format jpg`：单片保存为 JPG，合并整图也输出 JPG；可用 `--jpgquality` 控制质量（0–1，默认 0.9）。
-- 图像后端为 GDI+，现成支持 PNG / JPEG / BMP；无需任何第三方库。
+- 输出恒为 PNG：单片与合并图均为 PNG。
 - `--merge`：每下载完一个级别后自动调用合并逻辑，按级别生成整图。
 
 ---
@@ -195,20 +162,15 @@ mapdl.exe download \
 
 ## 九、注意事项与限制
 
-1. **仅 Windows + MSVC**：Makefile 使用 `cl.exe`，需在开发者命令行环境下构建。
-2. **图像格式**：GDI+ 现成支持 PNG / JPEG / BMP。
-3. **子域扩展**：URL 模板中的 `{a-z}` / `{1-9}` 会被自动展开为镜像域名（如 `{1-4}` → s=1..4）。
+1. **仅 Windows**：构建使用 MSYS2 GCC。
+2. **图像格式**：输出恒为 PNG（自包含 stb 编码）。
+3. **子域扩展**：高德数据源的子域 `{1-4}` 会自动展开为镜像域名（s=1..4）。
 4. **目录创建**：`--out` 指定的保存目录会在运行时自动创建。
 5. **网络代理**：通过 `--proxy host:port` 配置；不填则直连。
 6. **返回码**：0=全部成功，1=存在错误瓦片，2=参数/坐标无效。
 
 ---
 
-## 十、内置图层
+## 十、数据源
 
-运行 `mapdl.exe list` 查看当前可用图层（可通过源码 `src\provider.cpp` 扩展）：
-
-```
-可用图层:
-  高德地图 / amap : 高德地图(中国.gcj02,子域s=1-4)
-```
+工具固定使用高德地图作为唯一数据源（中国 gcj02 坐标系，子域 s=1–4），无需通过命令行选择或传入自定义 URL。
