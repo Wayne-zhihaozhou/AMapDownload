@@ -23,7 +23,6 @@ static lng_lat_point wgs84_to_gcj02(const lng_lat_point& p){
     double d_lat = sin(3.0*pi*lng/180.0)*cos(3.0*pi*lat/180.0)+0.3*cos(3.0*pi*lng/180.0)-0.1*sin(3.0*pi*lat/180.0)+0.2*cos(10.0*pi*lng/180.0)+0.2*cos(3.0*pi*lat/180.0)+1.5*(cos(20.0*pi*lng/180.0)-0.4*sin(10.0*pi*lng/180.0))/pi;
     double d_lng = cos(3.0*pi*lng/180.0)*sin(3.0*pi*lat/180.0)+0.3*sin(3.0*pi*lng/180.0)+0.2*cos(4.0*pi*lng/180.0)-0.15*sin(pi*lat/180.0*3.0)+0.25*cos(pi*(lng+lat)/180.0)+0.10*pi/180.0;
     double dd_a = 0.00669437999014, a = wgs_a;
-    double m = sqrt(a/(1-dd_a*sin(lat*pi/180.0)*sin(lat*pi/180.0)));
     double n = a/sqrt(1-dd_a*sin(lat*pi/180.0)*sin(lat*pi/180.0));
     double t = tan(lat*pi/180.0);
     double dt = (d_lat - 3.0e-4)*(pi/180.0)/(a*(1-dd_a)/(1-dd_a*t*t)+n);

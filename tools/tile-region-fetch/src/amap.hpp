@@ -30,5 +30,4 @@ struct district_node {
 namespace amap {
     amap_result fetch_district_bbox(const std::string& place_name, const std::string& api_key);
     district_node fetch_district_tree(const std::string& keywords, const std::string& api_key, int subdistrict, int retries = 4);
-    bool export_config(const std::string& api_key, const std::string& path, double throttle_sec = 0.5);
 }

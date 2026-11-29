@@ -258,7 +258,6 @@ http_res http_client::get_file_bytes(const std::string& url0, int retry) {
     for (int attempt = 0; attempt < max_attempts; ++attempt) {
         if (attempt > 0) Sleep(800 * (attempt == 1 ? 1 : attempt));
         std::string url = url0;
-        bool ok_once = false;
         for (int redir = 0; redir < 8 && !url.empty(); ++redir) {
             std::string scheme, host, path; int port = 80;
             if (!parse_url(url, scheme, host, port, path)) break;
@@ -316,13 +315,11 @@ http_res http_client::get_file_bytes(const std::string& url0, int retry) {
                 std::string loc = find_header(header_block, "location");
                 if (!loc.empty()) { url = resolve_url(url, loc); continue; }
             }
-            res_status:;
             if ((status >= 200 && status < 400) || (status == 0 && !body.empty())) {
                 http_res r; r.ok = true; r.status = status; r.data = std::move(body); return r;
             }
             break;
         }
-        if (ok_once) {}
     }
     http_res res; res.ok = false; res.status = 0; return res;
 }

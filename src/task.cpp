@@ -210,7 +210,6 @@ std::map<std::string, error_tile> error_retry(layer_inst& inst, std::map<std::st
         ++round;
         std::vector<std::pair<std::string, error_tile>> list(errors.begin(), errors.end());
         std::string style = path_style_of(cfg);
-        int threads = cfg.threads > 0 ? cfg.threads : default_threads();
         std::mutex err_mtx;
         std::atomic<long> ok{0};
         auto worker = [&](const error_tile& et){
