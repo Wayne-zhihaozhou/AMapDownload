@@ -1,105 +1,90 @@
 #include "img.hpp"
-#include <windows.h>
-#include <gdiplus.h>
-#include <cstring>
-#pragma comment(lib, "gdiplus.lib")
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "ole32.lib")
 
-// Image read/write via GDI+ (Windows native). Supports PNG/JPEG/BMP. Tiles handled as 8-bit RGBA.
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
+
+// Image read/write via bundled stb (PNG/JPEG/BMP). Tiles handled as 8-bit RGBA.
+// Fully self-contained: no GDI+ / external DLL required at runtime.
 
 namespace img {
-using namespace Gdiplus;
-
-static ULONG_PTR g_gdiplusToken = 0;
-static bool g_gdiplusInited = false;
-
-static void ensureGdiplus() {
-    if (g_gdiplusInited) return;
-    static GdiplusStartupInput gsi;
-    memset(&gsi, 0, sizeof(gsi));
-    gsi.GdiplusVersion = 1;
-    GdiplusStartup(&g_gdiplusToken, &gsi, nullptr);
-    g_gdiplusInited = true;
-}
-
-static std::wstring ToWide(const std::string& s) {
-    if (s.empty()) return std::wstring();
-    int cnt = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
-    if (cnt <= 1) return std::wstring();
-    std::wstring r(cnt, 0);
-    MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, &r[0], cnt);
-    return r;
-}
-
-static void toRgba(Gdiplus::Image* img, RgbaImage& im) {
-    int w = img->GetWidth();
-    int h = img->GetHeight();
-    if (w <= 0 || h <= 0) return;
-    im.w = w; im.h = h;
-    im.px.resize((size_t)w * h * 4);
-    Bitmap bmp(w, h, 4 * w, PixelFormat32bppARGB, nullptr);
-    Graphics graphics(&bmp);
-    graphics.SetInterpolationMode(InterpolationModeHighQuality);
-    graphics.DrawImage(img, 0, 0, w, h);
-    for (int y = 0; y < h; ++y) {
-        for (int x = 0; x < w; ++x) {
-            Color c;
-            bmp.GetPixel(x, y, &c);
-            size_t idx = ((size_t)y * w + x) * 4;
-            im.px[idx+0] = c.GetR();
-            im.px[idx+1] = c.GetG();
-            im.px[idx+2] = c.GetB();
-            im.px[idx+3] = c.GetA();
-        }
-    }
-    im.ok = true;
-}
 
 RgbaImage readTile(const std::string& path) {
-    ensureGdiplus();
     RgbaImage im;
-    Gdiplus::Image* img = Gdiplus::Image::FromFile(ToWide(path).c_str());
-    if (!img) return im;
-    toRgba(img, im);
-    delete img;
+    int w = 0, h = 0, comp = 0;
+    // Force 4 channels (RGBA); stbi_load decodes PNG/JPEG/BMP natively.
+    uint8_t* px = stbi_load(path.c_str(), &w, &h, &comp, 4);
+    if (!px || w <= 0 || h <= 0) return im;
+    im.w = w; im.h = h;
+    im.px.resize((size_t)w * h * 4);
+    // stbi returns R,G,B,A interleaved which matches RgbaImage layout.
+    for (size_t i = 0; i < (size_t)w * h * 4; ++i) im.px[i] = px[i];
+    im.ok = true;
+    stbi_image_free(px);
     return im;
 }
 
-static bool writeGdiplus(const RgbaImage& im, const std::string& path, const std::string& format, float jpgQuality) {
-    (void)jpgQuality;
-    ensureGdiplus();
+static bool writePng(const RgbaImage& im, const std::string& path) {
+    if (im.w <= 0 || im.h <= 0 || im.px.empty()) return false;
+    int stride = im.w * 4;
+    return stbi_write_png(path.c_str(), im.w, im.h, 4, im.px.data(), stride) != 0;
+}
+
+static bool writeJpg(const RgbaImage& im, const std::string& path, float jpgQuality) {
+    if (im.w <= 0 || im.h <= 0 || im.px.empty()) return false;
+    int q = (int)(jpgQuality * 100.0f + 0.5f);
+    if (q < 1) q = 1; else if (q > 100) q = 100;
+    // JPEG has no alpha: pack R,G,B interleaved from the RGBA buffer.
+    std::vector<uint8_t> rgb((size_t)im.w * im.h * 3);
+    for (size_t i = 0, j = 0; i < (size_t)im.w * im.h; ++i, j += 4) {
+        rgb[j + 0] = im.px[j + 0];
+        rgb[j + 1] = im.px[j + 1];
+        rgb[j + 2] = im.px[j + 2];
+    }
+    return stbi_write_jpg(path.c_str(), im.w, im.h, 3, rgb.data(), q) != 0;
+}
+
+static bool writeBmp(const RgbaImage& im, const std::string& path) {
+    if (im.w <= 0 || im.h <= 0 || im.px.empty()) return false;
     int w = im.w, h = im.h;
-    if (w <= 0 || h <= 0) return false;
-    Bitmap bmp(w, h, 4 * w, PixelFormat32bppARGB, nullptr);
+    int rowBytes = w * 4;
+    int dataSize = rowBytes * h;
+    std::vector<uint8_t> out((size_t)(54 + dataSize));
+    uint32_t bfSize = (uint32_t)(54 + dataSize);
+    out[0] = 'B'; out[1] = 'M';
+    *(uint32_t*)&out[2] = bfSize;
+    *(uint32_t*)&out[10] = 54;
+    *(uint32_t*)&out[14] = 40;
+    *(int32_t*)&out[18] = w;
+    *(int32_t*)&out[22] = h;
+    *(uint16_t*)&out[26] = 1;
+    *(uint16_t*)&out[28] = 32;
+    *(uint32_t*)&out[34] = (uint32_t)dataSize;
+    uint32_t defaultClr = 0;
+    *(uint32_t*)&out[38] = defaultClr;
+    *(uint32_t*)&out[42] = defaultClr;
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            size_t s = ((size_t)y * w + x) * 4;
-            Color c(im.px[s+3], im.px[s+0], im.px[s+1], im.px[s+2]); // A,R,G,B
-            bmp.SetPixel(x, y, c);
+            size_t src = ((size_t)y * w + x) * 4;
+            size_t dst = 54 + (size_t)(h - 1 - y) * rowBytes + (size_t)x * 4;
+            out[dst + 0] = im.px[src + 2]; // B
+            out[dst + 1] = im.px[src + 1]; // G
+            out[dst + 2] = im.px[src + 0]; // R
+            out[dst + 3] = im.px[src + 3]; // A
         }
     }
-    std::wstring wpath = ToWide(path);
-    const GUID* guid;
-    if (format == "jpg" || format == "jpeg") guid = &ImageFormatJPEG;
-    else if (format == "bmp") guid = &ImageFormatBMP;
-    else guid = &ImageFormatPNG;
-    Gdiplus::EncoderParameters encoderParams;
-    encoderParams.Count = 0;
-    if (guid == &ImageFormatJPEG){
-        // 精简版 gdiplusimaging.h: EncoderParameter 用 VOID* Value，无 union v。
-        encoderParams.Parameter[0].Guid = EncoderQuality;
-        encoderParams.Parameter[0].Type = EncoderParameterValueTypeLong;
-        encoderParams.Parameter[0].NumberOfValues = 1;
-        ULONG q = (ULONG)(jpgQuality * 100.0f + 0.5f);
-        if (q < 1) q = 1; else if (q > 100) q = 100;
-        encoderParams.Parameter[0].Value = &q;
-    }
-    return bmp.Save(wpath.c_str(), guid, &encoderParams) == Ok;
+    FILE* f = fopen(path.c_str(), "wb");
+    if (!f) return false;
+    size_t n = fwrite(out.data(), 1, out.size(), f);
+    fclose(f);
+    return n == out.size();
 }
 
 bool writeImage(const RgbaImage& im, const std::string& path, const std::string& format, float jpgQuality) {
-    return writeGdiplus(im, path, format, jpgQuality);
+    if (format == "jpg" || format == "jpeg") return writeJpg(im, path, jpgQuality);
+    if (format == "bmp") return writeBmp(im, path);
+    return writePng(im, path);
 }
 
-}
+} // namespace img
