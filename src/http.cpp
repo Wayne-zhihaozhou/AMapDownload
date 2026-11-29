@@ -1,31 +1,18 @@
-#define NOMINMAX
 #include "http.hpp"
-#include <winsock2.h>
-#include <ws2tcpip.h>
+#include "platform.hpp"
 #include <string>
 #include <vector>
 #include <cctype>
 #include <algorithm>
 #include <utility>
-#pragma comment(lib, "ws2_32.lib")
 
-// Self-contained HTTP/1.1 GET over raw Winsock sockets (no Wininet dependency).
-// Uses SO_CONNECT_TIMEOUT so an unroutable address (e.g. blackholed IPv6) fails
-// fast instead of blocking; honors Content-Length / chunked framing; retries the
-// whole request to tolerate transient DNS/connect blips.
-
-namespace {
-
+#if defined(_WIN32)
 #ifndef SO_CONNECT_TIMEOUT
 #define SO_CONNECT_TIMEOUT 0x1206
 #endif
+#endif
 
-void ensureWSA() {
-    static bool inited = false;
-    if (inited) return;
-    WSADATA d{};
-    if (WSAStartup(MAKEWORD(2, 2), &d) == 0) inited = true;
-}
+namespace {
 
 bool parseUrl(const std::string& url, std::string& scheme, std::string& host, int& port, std::string& path) {
     scheme.clear(); host.clear(); path.clear(); port = 80;
@@ -60,38 +47,52 @@ bool parseUrl(const std::string& url, std::string& scheme, std::string& host, in
     return !host.empty();
 }
 
-// Send all bytes, looping over partial writes.
-bool sendAll(SOCKET sock, const std::string& data) {
-    size_t sent = 0;
-    while (sent < data.size()) {
-        int n = send(sock, data.c_str() + sent, (int)(data.size() - sent), 0);
-        if (n == SOCKET_ERROR) return false;
-        sent += (size_t)n;
-    }
-    return true;
+bool send_all(plat_socket_t sock, const std::string& data) {
+    int n = platform::plat_send(sock, data.c_str(), data.size());
+    return n == (int)data.size();
 }
 
-SOCKET connectTo(const std::string& host, int port, const std::string& proxyHost, int proxyPort, bool useProxy) {
-    ensureWSA();
+plat_socket_t connect_to(const std::string& host, int port, const std::string& proxyHost, int proxyPort, bool useProxy) {
+    platform::init_network();
     std::string connHost = useProxy ? proxyHost : host;
     int connPort = useProxy ? proxyPort : port;
     addrinfo hints{};
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_protocol = IPPROTO_TCP;
-    addrinfo* res = nullptr;
     std::string portStr = std::to_string(connPort);
+    addrinfo* res = nullptr;
     int gi = getaddrinfo(connHost.c_str(), portStr.c_str(), &hints, &res);
-    if (gi != 0 || !res) return INVALID_SOCKET;
-    SOCKET sock = INVALID_SOCKET;
+    if (gi != 0 || !res) return PLAT_SOCKET_INVALID;
+    plat_socket_t sock = PLAT_SOCKET_INVALID;
     for (addrinfo* p = res; p; p = p->ai_next) {
-        SOCKET s = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
-        if (s != INVALID_SOCKET) {
-            int ct = 8000;
-            setsockopt(s, SOL_SOCKET, SO_CONNECT_TIMEOUT, (const char*)&ct, sizeof(ct));
-            if (connect(s, p->ai_addr, (int)p->ai_addrlen) == 0) { sock = s; break; }
-            closesocket(s);
+        plat_socket_t s = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
+        if (s == PLAT_SOCKET_INVALID) continue;
+        int connected = 0;
+#if defined(_WIN32)
+        int ct = 8000;
+        setsockopt(s, SOL_SOCKET, SO_CONNECT_TIMEOUT, (const char*)&ct, sizeof(ct));
+        if (connect(s, p->ai_addr, (int)p->ai_addrlen) == 0) connected = 1;
+#else
+        int fl = fcntl(s, F_GETFL, 0);
+        fcntl(s, F_SETFL, fl | O_NONBLOCK);
+        int r = connect(s, p->ai_addr, (int)p->ai_addrlen);
+        if (r == 0) {
+            connected = 1;
+        } else if (errno == EINPROGRESS) {
+            fd_set wf; FD_ZERO(&wf); FD_SET(s, &wf);
+            struct timeval tv; tv.tv_sec = 8; tv.tv_usec = 0;
+            int sr = select((int)s + 1, nullptr, &wf, nullptr, &tv);
+            if (sr > 0) {
+                int err = 0; socklen_t el = sizeof(err);
+                getsockopt(s, SOL_SOCKET, SO_ERROR, (char*)&err, &el);
+                if (err == 0) connected = 1;
+            }
         }
+        fcntl(s, F_SETFL, fl);
+#endif
+        if (connected) { sock = s; break; }
+        platform::socket_close(s);
     }
     freeaddrinfo(res);
     return sock;
@@ -113,7 +114,7 @@ std::string findHeader(const std::string& headerBlock, const std::string& name) 
             key = key.substr(a, b - a);
             if (key == name) {
                 std::string val = line.substr(colon + 1);
-                a = 0; b = val.size();
+                a = 0, b = val.size();
                 while (a < b && isspace((unsigned char)val[a])) a++;
                 while (b > a && isspace((unsigned char)val[b - 1])) b--;
                 return val.substr(a, b - a);
@@ -135,14 +136,14 @@ std::string resolveUrl(const std::string& base, const std::string& loc) {
     return scheme + "://" + host + dir + loc;
 }
 
-bool decodeChunked(SOCKET sock, std::vector<uint8_t>& initial, std::vector<uint8_t>& out) {
+bool decodeChunked(plat_socket_t sock, std::vector<uint8_t>& initial, std::vector<uint8_t>& out) {
     std::string s((const char*)initial.data(), initial.size());
     size_t pos = 0;
     while (true) {
         size_t eol = s.find("\r\n", pos);
         if (eol == std::string::npos) {
             char tmp[4096];
-            int n = recv(sock, tmp, sizeof(tmp), 0);
+            int n = platform::plat_recv(sock, tmp, sizeof(tmp));
             if (n <= 0) return false;
             s.append(tmp, n);
             eol = s.find("\r\n", pos);
@@ -160,7 +161,7 @@ bool decodeChunked(SOCKET sock, std::vector<uint8_t>& initial, std::vector<uint8
             size_t have = s.size() - dataStart;
             while (have < (size_t)chunkSize) {
                 int nread = (int)std::min<size_t>(chunkSize - have, sizeof(tmp));
-                int n = recv(sock, tmp, nread, 0);
+                int n = platform::plat_recv(sock, tmp, nread);
                 if (n <= 0) return false;
                 s.append(tmp, n); have += (size_t)n;
             }
@@ -170,11 +171,11 @@ bool decodeChunked(SOCKET sock, std::vector<uint8_t>& initial, std::vector<uint8
     }
 }
 
-bool readResponse(SOCKET sock, long& status, std::string& headerBlock, std::vector<uint8_t>& body) {
+bool readResponse(plat_socket_t sock, long& status, std::string& headerBlock, std::vector<uint8_t>& body) {
     std::string raw;
     char tmp[4096];
     while (true) {
-        int n = recv(sock, tmp, sizeof(tmp), 0);
+        int n = platform::plat_recv(sock, tmp, sizeof(tmp));
         if (n <= 0) return false;
         raw.append(tmp, n);
         size_t b = raw.find("\r\n\r\n");
@@ -204,13 +205,13 @@ bool readResponse(SOCKET sock, long& status, std::string& headerBlock, std::vect
     }
     if (contentLength >= 0) {
         while ((long)buf.size() < contentLength) {
-            int n = recv(sock, tmp, sizeof(tmp), 0);
+            int n = platform::plat_recv(sock, tmp, sizeof(tmp));
             if (n <= 0) break;
             buf.insert(buf.end(), tmp, tmp + n);
         }
     } else {
         while (true) {
-            int n = recv(sock, tmp, sizeof(tmp), 0);
+            int n = platform::plat_recv(sock, tmp, sizeof(tmp));
             if (n <= 0) break;
             buf.insert(buf.end(), tmp, tmp + n);
         }
@@ -223,7 +224,7 @@ bool readResponse(SOCKET sock, long& status, std::string& headerBlock, std::vect
 
 HttpClient::HttpClient(const std::string& proxy, const std::string& userAgent)
 : m_ua(userAgent.empty() ? "Mozilla/5.0 (Windows 10; map-download)" : userAgent), m_proxy(proxy) {
-    ensureWSA();
+    platform::init_network();
 }
 
 HttpClient::~HttpClient() {}
@@ -231,7 +232,7 @@ HttpClient::~HttpClient() {}
 HttpRes HttpClient::getFileBytes(const std::string& url0, int retry) {
     const int maxAttempts = retry + 1;
     for (int attempt = 0; attempt < maxAttempts; ++attempt) {
-        if (attempt > 0) Sleep(800 * (attempt == 1 ? 1 : attempt));
+        if (attempt > 0) platform::sleep_ms(800 * (attempt == 1 ? 1 : attempt));
         std::string url = url0;
         bool okOnce = false;
         for (int redir = 0; redir < 8 && !url.empty(); ++redir) {
@@ -246,11 +247,9 @@ HttpRes HttpClient::getFileBytes(const std::string& url0, int retry) {
                     proxyHost = proxyHost.substr(0, colon);
                 }
             }
-            SOCKET sock = connectTo(host, port, proxyHost, proxyPort, useProxy);
-            if (sock == INVALID_SOCKET) break;
-            int ms = 15000;
-            setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, (const char*)&ms, sizeof(ms));
-            setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, (const char*)&ms, sizeof(ms));
+            plat_socket_t sock = connect_to(host, port, proxyHost, proxyPort, useProxy);
+            if (sock == PLAT_SOCKET_INVALID) break;
+            platform::set_timeout(sock, 15000, 15000);
             std::string req;
             if (useProxy) {
                 req = "GET http://" + host + path + " HTTP/1.1\r\n";
@@ -263,8 +262,8 @@ HttpRes HttpClient::getFileBytes(const std::string& url0, int retry) {
             req += "Accept: */*\r\n";
             req += "Connection: close\r\n\r\n";
             long status = 0; std::string headerBlock; std::vector<uint8_t> body;
-            bool got = sendAll(sock, req) && readResponse(sock, status, headerBlock, body);
-            closesocket(sock);
+            bool got = send_all(sock, req) && readResponse(sock, status, headerBlock, body);
+            platform::socket_close(sock);
             if (!got) break;
             if (status >= 300 && status < 400) {
                 std::string loc = findHeader(headerBlock, "location");
