@@ -8,40 +8,20 @@
 
 ---
 
-## 一、构建与安装
+## 一、构建
 
-本项目通过 Makefile 使用 GCC（MSYS2 ucrt64）构建。**请在 MSYS2 ucrt64 终端中执行命令**——该终端已预置好 `g++`、`make`、`sh`，可直接编译，不会报「找不到 g++ / /bin/sh」错误。
-
-打开方式：从 Windows 开始菜单启动 **MSYS2 ucrt64**（或 MSYS2 Launcher 里的 `ucrt64`），会自动进入带正确环境的路径。
+在 **MSYS2 ucrt64** 终端中执行：
 
 ```sh
 cd /c/0_CODE/AMapDownload
-make            # 生成 build\mapdl.exe
-make clean      # 删除 build\ 目录
+make
 ```
 
-产物位于 `build\mapdl.exe`，可在同一终端中直接运行：
+产物为 `build\mapdl.exe`。
 
 ```sh
-.\build\mapdl.exe help
+make clean      # 删除 build\ 目录
 ```
-
-> 若必须在普通 cmd / PowerShell 中构建或运行，需要先把 MSYS2 运行时加入 PATH（否则会出现「找不到 g++」「/bin/sh 不存在」或运行时报 `STATUS_DLL_NOT_FOUND`）：
->
-> ```bat
-> set "PATH=C:\msys64\ucrt64\bin;C:\msys64\usr\bin;%PATH%"
-> C:\msys64\usr\bin\sh.exe -c "cd /c/0_CODE/AMapDownload && make"
-> ```
-
-### 常见报错处理
-
-| 现象 | 原因 | 解决 |
-| --- | --- | --- |
-| `g++: command not found` / `make: command not found` | 未在 MSYS2 环境中执行 | 使用上面「MSYS2 ucrt64 终端」，或先 `set PATH=...` |
-| `/bin/sh: No such file or directory` | Makefile 用 `/bin/sh`，普通 cmd/PowerShell 没有 | 在 MSYS2 ucrt64 终端中执行 `make` |
-| 运行 `mapdl.exe` 报 `0xC0000135 / STATUS_DLL_NOT_FOUND` | 缺少 MSYS2 C++ 运行时 DLL | 把 `C:\msys64\ucrt64\bin` 加入 PATH，或在 MSYS2 终端内运行 |
-| `make: *** [target] Error 1`（编译报错） | 编译器或头文件缺失 | 确认已用 MSYS2 ucrt64 终端并成功找到 `g++` |
-
 
 ---
 
