@@ -90,8 +90,8 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             -d "{\"tag_name\":\"${TAG}\",\"name\":\"Build ${TAG}\",\"draft\":false,\"prerelease\":false}")
-          RELEASE_ID=$(printf '%s' "$RESP" | grep -oE '"id"[[:space:]]*:[[:space:]]*[0-9]+' | head -n1 | sed -E 's/.*: *([0-9]+)/\1/')
-          [ -n "${RELEASE_ID:-}" ] || { echo "failed to create release"; echo "$RESP"; exit 1; }
+          UPLOAD_URL=$(printf '%s' "$RESP" | grep -oE '"upload_url"[[:space:]]*:[[:space:]]*"[^"]+"' | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          [ -n "${UPLOAD_URL:-}" ] || { echo "failed to create release"; echo "$RESP"; exit 1; }
           ASSETS=(
             "amap-download.exe:binaries/amap-download.exe"
             "tile-merge.exe:binaries/tile-merge.exe"
@@ -101,10 +101,11 @@ jobs:
           for entry in "${ASSETS[@]}"; do
             name="${entry%%:*}"
             path="${entry##*:}"
-            curl -fsSL -X POST "https://api.github.com/repos/${GH_REPO}/releases/${RELEASE_ID}/assets?name=${name}" \
+            ASSET_URL=$(printf '%s' "$UPLOAD_URL" | sed "s/{?name,label}/?name=${name}/")
+            curl -fsSL -X POST "$ASSET_URL" \
               -H "Authorization: Bearer ${GITHUB_TOKEN}" \
               -H "Content-Type: application/octet-stream" \
               --data-binary "@${path}"
             echo "uploaded ${name} from ${path}"
           done
-          echo "created release ${TAG} (id ${RELEASE_ID}) with 4 assets"
+          echo "created release ${TAG} with 4 assets via ${UPLOAD_URL}"
