@@ -5,23 +5,6 @@
 
 ---
 
-## 1. 快速开始
-
-```bash
-# 编译(首次,生成 bin/Release/lvglConverter.exe)
-make
-
-# 使用(默认 RGB565SWAP)
-bin\Release\lvglConverter.exe "C:\path\to\tiles"
-
-# 指定格式 + 跳过已存在文件
-bin\Release\lvglConverter.exe "C:\path\to\tiles" --type RGB565SWAP --ignore-existing
-```
-
-运行后会在控制台打印扫描结果、转换进度和最终统计。
-
----
-
 ## 2. 用法
 
 ```
