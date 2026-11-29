@@ -1,4 +1,5 @@
 #include "region.hpp"
+#include "amap.hpp"
 #include "task.hpp"
 #include <iostream>
 #include <string>
@@ -31,11 +32,14 @@ static void printUsage(){
     "用法:\n"
     "  mapdl.exe download [options]\n"
     "  mapdl.exe regions\n"
+    "  mapdl.exe regionbbox <name>\n"
     "  mapdl.exe help\n\n"
     "download 选项:\n"
     "  --minz <z> --maxz <z>    指定缩放级别\n"
     "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(gcj02度数)\n"
     "  --region <name>            预设区域名(省/市,支持中文名或拼音),自动填充经纬度边界框,用 regions 查看所有可用区域\n"
+    "  --from-amap                启用后按 --region 名称向高德实时查询精确边界框,覆盖预设枚举值(需 --key)\n"
+    "  --key <KEY>                高德 Web服务 API Key(查询边界时需要)\n"
     "  --out <dir>              瓦片保存目录，默认 ./tiles\n"
     "  --proxy host:port        HTTP代理(默认直连，需要时填写 host:port)\n"
     "  --threads <N>            并发线程数(默认CPU核数)\n"
@@ -44,7 +48,9 @@ static void printUsage(){
     "  --merge                  下载后按级别合并为整图\n"
     "  --errortype <0|1|2>      0=跳过错误,1=重试至成功,2=固定次数重试(默认1)\n"
     "  --retrytimes <N>         errortype=2时的重试次数\n"
-    "  -h,--help                显示此帮助\n";
+    "  -h,--help                显示此帮助\n\n"
+    "regionbbox 选项:\n"
+    "  regionbbox <name>          按名称向高德查询精确边界框(gcj02)并打印,需 --key\n";
 }
 
 static std::vector<std::string> splitComma(const std::string& s){
@@ -58,6 +64,8 @@ struct Args {
     int minz=-1, maxz=-1;
     bool haveBbox=false; double bbox[4]={0,0,0,0};
     std::string region;
+    bool fromAmap = false;
+    std::string key;
     std::string out = "tiles";
     std::string proxy;
     int threads=0;
@@ -82,6 +90,8 @@ static bool parseArgs(int argc, char** argv, Args& a){
         else if (s=="--bbox"){ auto v=splitComma(next(i,s)); if(v.size()!=4){std::cerr<<"--bbox需要4个数\n";return false;} for(int k=0;k<4;k++)a.bbox[k]=std::stod(v[k]); a.haveBbox=true; }
         else if (s=="--out") a.out=next(i,s);
         else if (s=="--region") a.region=next(i,s);
+        else if (s=="--from-amap") a.fromAmap=true;
+        else if (s=="--key") a.key=next(i,s);
         else if (s=="--proxy") a.proxy=next(i,s);
         else if (s=="--threads") a.threads=std::stoi(next(i,s));
         else if (s=="--cover") a.cover=true;
@@ -99,6 +109,15 @@ static void ensureDir(const std::string& p){ CreateDirectoryA(p.c_str(),NULL); }
 
 static bool resolveRegion(Args& a){
     if (a.region.empty()) return true;
+    if (a.fromAmap){
+        if (a.key.empty()){ std::cerr << "错误: --from-amap 需要 --key\n"; return false; }
+        AmapResult r = amap::fetchDistrictBBox(a.region, a.key);
+        if (!r.ok){ std::cerr << "高德边界查询失败(" << r.info << "): " << a.region << "\n"; return false; }
+        a.bbox[0]=r.minLng; a.bbox[1]=r.minLat; a.bbox[2]=r.maxLng; a.bbox[3]=r.maxLat;
+        a.haveBbox=true;
+        std::cout << "[mapdl] 高德实时边界: " << r.placeName << " (" << r.minLng << "," << r.minLat << "~" << r.maxLng << "," << r.maxLat << ") center=" << r.center << "\n";
+        return true;
+    }
     const RegionEntry* e = region::findByName(a.region);
     if (!e){ std::cerr << "未知区域: " << a.region << "\n"; return false; }
     a.bbox[0]=e->minLng; a.bbox[1]=e->minLat; a.bbox[2]=e->maxLng; a.bbox[3]=e->maxLat;
@@ -179,6 +198,20 @@ int main(int argc, char** argv){
     if (first=="regions"){
         std::cout << "预设区域(用 --region <名称>):\n";
         for (auto& r : region::all()) std::cout << "  " << r.alias << " / " << r.name << " : (" << r.minLng << "," << r.minLat << "~" << r.maxLng << "," << r.maxLat << ")\n";
+        return 0;
+    }
+    if (first=="regionbbox"){
+        std::string name = (argc >= 3) ? ansiToUtf8(argv[2]) : "";
+        std::string key;
+        for (int i = 3; i < argc; ++i){
+            std::string s = ansiToUtf8(argv[i]);
+            if (s == "--key" && i + 1 < argc) key = ansiToUtf8(argv[i + 1]);
+        }
+        if (name.empty()){ std::cerr << "用法: mapdl.exe regionbbox <名称> --key <KEY>\n"; return 2; }
+        if (key.empty()){ std::cerr << "错误: regionbbox 需要 --key\n"; return 2; }
+        AmapResult r = amap::fetchDistrictBBox(name, key);
+        if (!r.ok){ std::cerr << "高德边界查询失败(" << r.info << "): " << name << "\n"; return 2; }
+        std::cout << name << " : (" << r.minLng << "," << r.minLat << "~" << r.maxLng << "," << r.maxLat << ") center=" << r.center << "\n";
         return 0;
     }
     if (first!="download"){ printUsage(); return 1; }
