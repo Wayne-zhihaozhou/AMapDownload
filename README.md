@@ -19,7 +19,14 @@
 
 ---
 
-编译详见 [BUILD.md](BUILD.md)。
+## 编译
+
+顶层使用 Makefile（MSYS2 GCC）构建，产物为 `build\mapdl.exe`：
+
+```bat
+make            # 产出 build\mapdl.exe
+make clean      # 清理 build\
+```
 
 ---
 
