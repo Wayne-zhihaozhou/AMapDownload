@@ -6,7 +6,7 @@ GPP_CANDIDATES := /mingw64/bin/g++.exe /mingw32/bin/g++.exe /usr/bin/g++.exe C:/
 FOUND_GPP := $(strip $(foreach c,$(GPP_CANDIDATES),$(if $(wildcard $(c)),$(firstword $(c)),)))
 CXX := $(firstword $(FOUND_GPP) g++)
 
-MK := C:/msys64/usr/bin/mkdir.exe -p
+MK := mkdir -p
 CHECK_CMD = test -f $(TARGET)
 
 TARGET = build/amap-download.exe
@@ -29,4 +29,4 @@ build/%.obj: src/%.cpp
 .PHONY: all clean
 
 clean:
-	C:/msys64/usr/bin/rm.exe -rf build
+	rm -rf build
