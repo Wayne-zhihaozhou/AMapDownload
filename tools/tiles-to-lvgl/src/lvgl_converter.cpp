@@ -1,5 +1,5 @@
 /* lvgl_converter.cpp
- * Fast C++ port of the reverse-engineered TilesConverterForLVGL tool.
+ * Fast C++ port of the reverse-engineered tiles-to-lvgl tool.
  *
  * Converts PNG map tiles found under numbered subfolders into LVGL binary images:
  *   [ uint32 LE header ][ RGB565 pixel data ]
