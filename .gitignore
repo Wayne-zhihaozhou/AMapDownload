@@ -12,6 +12,7 @@ build.log
 
 # Downloaded map tiles
 downloads/
+tiles/
 
 # Generated region database (preloaded in data/regions.conf)
 data/
