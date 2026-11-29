@@ -85,9 +85,25 @@ mapdl.exe download \
   --out tiles\hz_merged
 ```
 
+### 6. 按省/市名称下载（预设区域，自动填充经纬度边界框）
+
+不必手填坐标，直接用预设区域名：
+
+```bat
+mapdl.exe download \
+  --provider amap \
+  --region 杭州 \
+  --minz 12 --maxz 14 \
+  --out tiles\hangzhou
+```
+
+- 预设覆盖全部省级行政区及主要城市（见 `src/region.cpp` 的枚举表）。
+- 区域边界框为 gcj02，默认按 gcj02 处理；若需其他坐标系用 `--coord` 显式指定。
+- 运行 `mapdl.exe regions` 可列出全部可用区域名与范围。
+
 ### 5. 对已下载瓦片只做合并（不联网）
 
-地图瓦片此前已下载完毕，现在只想按级别合并成整图时，用 `--no-download` 跳过下载阶段。必须提供与下载时**完全一致**的参数（`--provider/--url`、缩放级别、`--bbox/--poly`、`--pathstyle`、`--out`），否则合并读不到瓦片：
+地图瓦片此前已下载完毕，现在只想按级别合并成整图时，用 `--no-download` 跳过下载阶段。必须提供与下载时**完全一致**的参数（`--provider/--url`、缩放级别、`--bbox/--poly/--region`、`--pathstyle`、`--out`），否则合并读不到瓦片：
 
 ```bat
 mapdl.exe download \
@@ -116,6 +132,7 @@ mapdl.exe download \
 | `--minz <z> --maxz <z>` | 用范围表示缩放级别 | — |
 | `--bbox a,b,c,d` | 边界框：最小经度,最小纬度,最大经度,最大纬度（WGS84 度数） | 必填 |
 | `--poly lng,lat;lng,lat...` | 多边形顶点（逗号或分号分隔），自动闭合 | 与 `--bbox` 二选一 |
+| `--region <名称>` | 预设省/市区域名，自动填充经纬度边界框（gcj02），用 `regions` 查看所有可用区域 | 与 `--bbox/--poly` 二选一 |
 | `--out <dir>` | 瓦片保存目录 | `tiles` |
 | `--format png\|jpg` | 输出格式（同时决定单片与合并格式；GDI+ 支持 PNG/JPEG/BMP） | `png` |
 | `--pathstyle <0..3>` | 文件路径模板索引（见第五节） | `3` |
@@ -130,7 +147,7 @@ mapdl.exe download \
 | `--retrytimes <N>` | `errortype=2` 时的重试次数 | `5` |
 | `-h`, `--help` | 显示帮助 | — |
 
-> **必填项**：一次下载必须同时满足 —— ① `--provider` 或 `--url`；② `--zooms` 或 `--minz/--maxz`；③ `--bbox` 或 `--poly`。缺少任一都会报错退出（返回码 2）。
+> **必填项**：一次下载必须同时满足 —— ① `--provider` 或 `--url`；② `--zooms` 或 `--minz/--maxz`；③ `--bbox`、`--poly` 或 `--region`。缺少任一都会报错退出（返回码 2）。
 
 ---
 
