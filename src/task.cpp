@@ -138,7 +138,7 @@ LayerInst calcLayerInst(int zoom, const std::vector<MapPolygon>& polygons, const
                 for (long y = br.y0; y <= br.y1; ++y){
                     if (tileInAnyPolygon(GeoUtils::getTile(zoom, x, y), polygons)) ++real;
                 }
-            br.realCount = real;
+            br.realCount = real; totalReal += real;
             inst.blocks[name] = br;
         }
     inst.realCount = totalReal;
