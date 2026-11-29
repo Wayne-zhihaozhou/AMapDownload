@@ -22,6 +22,7 @@ $(TARGET): $(OBJECTS)
 	$(MK) build
 	$(CXX) $(OBJECTS) -o $@ $(LDFLAGS)
 	$(CHECK_CMD)
+	rm -f $(OBJECTS)
 
 build/%.obj: src/%.cpp
 	$(MK) build

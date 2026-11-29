@@ -14,6 +14,7 @@ all: $(TARGET)
 $(TARGET): $(OBJECTS)
 	mkdir -p build
 	$(CXX) $(OBJECTS) -o $@ $(LDFLAGS)
+	rm -f $(OBJECTS)
 
 build/%.obj: ../../src/%.cpp
 	mkdir -p build
