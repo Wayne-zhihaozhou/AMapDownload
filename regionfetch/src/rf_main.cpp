@@ -38,6 +38,7 @@ static std::string polyToString(const std::vector<std::pair<double, double>>& pt
 struct CNode {
     std::string name;
     std::string adcode;
+    std::string level;
     std::string center;
     BBox bbox{};
     std::string polyStr;
@@ -71,6 +72,7 @@ static CNode buildProvince(const DistrictNode& prov, const std::string& key){
     p.name = prov.name;
     p.adcode = prov.adcode;
     DistrictNode pt = amap::fetchDistrictTree(prov.adcode, key, 1, 6);
+    p.level = pt.level;
     p.center = pt.center;
     p.bbox = boxOfPoints(pt.poly);
     p.polyStr = polyToString(pt.poly);
@@ -79,6 +81,7 @@ static CNode buildProvince(const DistrictNode& prov, const std::string& key){
         c.name = city.name;
         c.adcode = city.adcode;
         DistrictNode ct = amap::fetchDistrictTree(city.adcode, key, 2, 6);
+        c.level = ct.level;
         c.center = ct.center;
         c.bbox = boxOfPoints(ct.poly);
         c.polyStr = polyToString(ct.poly);
@@ -87,6 +90,7 @@ static CNode buildProvince(const DistrictNode& prov, const std::string& key){
             od.name = d.name;
             od.adcode = d.adcode;
             od.center = d.center;
+            od.level = d.level;
             std::vector<std::pair<double, double>> spts{{d.lng, d.lat}};
             for (const auto& ch : d.children) spts.emplace_back(ch.lng, ch.lat);
             od.bbox = boxOfPoints(spts);
@@ -115,6 +119,7 @@ static void nodeToJson(const CNode& n, JsonValue& v){
     v.type = JsonValue::Type::Obj;
     v.obj["name"] = strVal(n.name);
     v.obj["adcode"] = strVal(n.adcode);
+    if (!n.level.empty()) v.obj["level"] = strVal(n.level);
     if (!n.center.empty()) v.obj["center"] = centerToJson(n.center);
     v.obj["bbox"] = bboxToJson(n.bbox);
     v.obj["polyline"] = strVal(n.polyStr);

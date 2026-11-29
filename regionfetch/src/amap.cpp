@@ -111,6 +111,8 @@ DistrictNode jsonToNode(const JsonValue& v) {
     if (name && name->isStr()) n.name = name->asStr();
     const JsonValue* adcode = v.member("adcode");
     if (adcode && adcode->isStr()) n.adcode = adcode->asStr();
+    const JsonValue* level = v.member("level");
+    if (level && level->isStr()) n.level = level->asStr();
     const JsonValue* center = v.member("center");
     if (center && center->isStr()) {
         n.center = center->asStr();
