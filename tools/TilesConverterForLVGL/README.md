@@ -67,8 +67,8 @@ lvglConverter "D:\map\tiles" --ignore-existing
 lvglConverter "D:\map\tiles" --output "D:\map\lvgl_bins"
 # 等价简写: lvglConverter "D:\map\tiles" -o "D:\map\lvgl_bins"
 
-# 组合用法
-lvglConverter "D:\map\tiles" --ignore-existing
+# 组合用法:跳过已生成瓦片 + 输出到指定目录
+lvglConverter "D:\map\tiles" --ignore-existing --output "D:\map\lvgl_bins"
 ```
 
 ---
