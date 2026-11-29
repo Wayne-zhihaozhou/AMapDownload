@@ -1,6 +1,6 @@
-# 高德地图瓦片下载器 (mapdl)
+# 高德地图瓦片下载器 (amap-download)
 
-`mapdl` 是一个命令行工具，按缩放级别从高德地图批量下载地理瓦片（PNG）。支持按坐标框或区域名（省/市）指定范围、并发下载、HTTP 代理与错误重试；数据源固定为高德，统一使用 gcj02（火星坐标系）。
+`amap-download` 是一个命令行工具，按缩放级别从高德地图批量下载地理瓦片（PNG）。支持按坐标框或区域名（省/市）指定范围、并发下载、HTTP 代理与错误重试；数据源固定为高德，统一使用 gcj02（火星坐标系）。
 
 ## 配套工具 (tools/)
 
@@ -33,7 +33,7 @@
 ### 1. 下载某区域瓦片
 
 ```bat
-mapdl.exe download \
+amap-download.exe download \
   --minz 12 --maxz 14 \
   --bbox 120.5,30.2,121.0,30.8 \
   --out tiles\hangzhou
@@ -44,7 +44,7 @@ mapdl.exe download \
 不必手填坐标，直接用区域名。工具从 `mapdl_regions.json` 预置的边界中查找矩形框（gcj02）并用于下载：
 
 ```bat
-mapdl.exe download \
+amap-download.exe download \
   --region 杭州 \
   --minz 12 --maxz 14 \
   --out tiles\hangzhou

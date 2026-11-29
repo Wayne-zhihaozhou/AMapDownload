@@ -31,8 +31,8 @@ static void print_usage(){
     std::cout <<
     "地图瓦片下载器 (C++ CLI)\n\n"
     "用法:\n"
-    "  mapdl.exe download [options]\n"
-    "  mapdl.exe help\n\n"
+    "  amap-download.exe download [options]\n"
+    "  amap-download.exe help\n\n"
     "download 选项:\n"
     "  --minz <z> --maxz <z>    指定缩放级别\n"
     "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(gcj02度数)\n"
@@ -98,7 +98,7 @@ static bool resolve_region(args& a){
     if (reg){
         a.bbox[0]=reg->min_lng; a.bbox[1]=reg->min_lat; a.bbox[2]=reg->max_lng; a.bbox[3]=reg->max_lat;
         a.have_bbox=true;
-        std::cout << "[mapdl] 区域边界: " << reg->name << " (" << reg->min_lng << "," << reg->min_lat << "~" << reg->max_lng << "," << reg->max_lat << ")\n";
+        std::cout << "[amap-download] 区域边界: " << reg->name << " (" << reg->min_lng << "," << reg->min_lat << "~" << reg->max_lng << "," << reg->max_lat << ")\n";
         return true;
     }
     std::cerr << "配置中未找到区域: " << a.region << "(请提供 --bbox 或确保 mapdl_regions.json 包含该区域)\n";
@@ -134,7 +134,7 @@ static download_config setup_config(const args& a){
     cfg.retry_passes = a.retrytimes;
     cfg.threads = a.threads;
     cfg.proxy = a.proxy;
-    cfg.log = [](const std::string& s){ std::cout << "[mapdl] " << s << "\n"; std::cout.flush(); };
+    cfg.log = [](const std::string& s){ std::cout << "[amap-download] " << s << "\n"; std::cout.flush(); };
     return cfg;
 }
 
@@ -143,11 +143,11 @@ static std::vector<layer_inst> build_layers(const download_config& cfg, const st
     long total=0;
     for (int z : zooms){
         layer_inst inst = task::calc_layer_inst(z, polys, cfg);
-        if (inst.real_count==0){ std::cout << "[mapdl] 第"<<z<<"级在区域内无瓦片，跳过\n"; continue; }
+        if (inst.real_count==0){ std::cout << "[amap-download] 第"<<z<<"级在区域内无瓦片，跳过\n"; continue; }
         total += inst.real_count;
         layers.push_back(inst);
     }
-    std::cout << "[mapdl] 计算完成：共 " << total << " 片 (各级别 " << layers.size() << ")\n";
+    std::cout << "[amap-download] 计算完成：共 " << total << " 片 (各级别 " << layers.size() << ")\n";
     return layers;
 }
 
@@ -159,10 +159,10 @@ static void download_stage(std::vector<layer_inst>& layers, download_config& cfg
         long got = inst.real_count - (long)errs.size();
         downloaded_total += got;
         errors_total += errs.size();
-        std::cout << "[mapdl] 第"<<inst.z<<"级：下载 "<<got<<" / "<<inst.real_count
+        std::cout << "[amap-download] 第"<<inst.z<<"级：下载 "<<got<<" / "<<inst.real_count
                   << "，错误 "<<errs.size()<<"\n";
     }
-    std::cout << "[mapdl] 下载完成：成功 "<<downloaded_total<<"，错误 "<<errors_total<<"\n";
+    std::cout << "[amap-download] 下载完成：成功 "<<downloaded_total<<"，错误 "<<errors_total<<"\n";
 }
 
 int main(int argc, char** argv){

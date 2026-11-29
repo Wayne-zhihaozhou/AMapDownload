@@ -9,7 +9,7 @@ CXX := $(firstword $(FOUND_GPP) g++)
 MK := C:/msys64/usr/bin/mkdir.exe -p
 CHECK_CMD = test -f $(TARGET)
 
-TARGET = build/mapdl.exe
+TARGET = build/amap-download.exe
 
 SOURCES = src/geo.cpp src/http.cpp src/img.cpp src/json.cpp src/main.cpp src/merge.cpp src/regiondb.cpp src/task.cpp src/url.cpp
 OBJECTS = build/geo.obj build/http.obj build/img.obj build/json.obj build/main.obj build/merge.obj build/regiondb.obj build/task.obj build/url.obj
