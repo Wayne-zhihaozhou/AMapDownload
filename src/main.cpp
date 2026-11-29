@@ -40,9 +40,6 @@ static void print_usage(){
     "  --out <dir>              瓦片保存目录，默认 ./tiles\n"
     "  --proxy host:port        HTTP代理(默认直连，需要时填写 host:port)\n"
     "  --threads <N>            并发线程数(默认CPU核数)\n"
-    "  --cover                  覆盖已存在的瓦片\n"
-    "  --errortype <0|1|2>      0=跳过错误,1=重试至成功,2=固定次数重试(默认1)\n"
-    "  --retrytimes <N>         errortype=2时的重试次数\n"
     "  -h,--help                显示此帮助\n\n";
 }
 
@@ -60,9 +57,6 @@ struct args {
     std::string out = "tiles";
     std::string proxy;
     int threads=0;
-    bool cover=false;
-    int errortype=1;
-    int retrytimes=5;
 };
 
 static bool parse_args(int argc, char** argv, args& a){
@@ -81,9 +75,6 @@ static bool parse_args(int argc, char** argv, args& a){
         else if (s=="--region") a.region=next(i,s);
         else if (s=="--proxy") a.proxy=next(i,s);
         else if (s=="--threads") a.threads=std::stoi(next(i,s));
-        else if (s=="--cover") a.cover=true;
-        else if (s=="--errortype") a.errortype=std::stoi(next(i,s));
-        else if (s=="--retrytimes") a.retrytimes=std::stoi(next(i,s));
         else if (s=="-h"||s=="--help"){ a.command="help"; return true; }
         else { std::cerr << "未知参数: " << s << "\n"; return false; }
     }
@@ -128,10 +119,9 @@ static download_config setup_config(const args& a){
     cfg.img_type = 1;
     cfg.ori_img_type = "png";
     cfg.save_path = a.out + "/";
-    cfg.is_cover_exists = a.cover;
+    cfg.is_cover_exists = true;
     cfg.merge_format = "png";
-    cfg.error_handler_type = a.errortype;
-    cfg.retry_passes = a.retrytimes;
+    cfg.error_handler_type = 0;
     cfg.threads = a.threads;
     cfg.proxy = a.proxy;
     cfg.log = [](const std::string& s){ std::cout << "[amap-download] " << s << "\n"; std::cout.flush(); };
@@ -155,7 +145,6 @@ static void download_stage(std::vector<layer_inst>& layers, download_config& cfg
     long downloaded_total=0, errors_total=0;
     for (auto& inst : layers){
         auto errs = task::download_layer(inst, cfg);
-        errs = task::error_retry(inst, errs, cfg);
         long got = inst.real_count - (long)errs.size();
         downloaded_total += got;
         errors_total += errs.size();
