@@ -1,6 +1,6 @@
 CXX ?= g++
 CC ?= gcc
-TARGET := bin/Release/tiles-to-lvgl.exe
+TARGET := build/Release/tiles-to-lvgl.exe
 SRCDIR := src
 BUILDDIR := .build
 
@@ -16,7 +16,7 @@ LDFLAGS ?= -lpthread
 all: $(TARGET)
 
 $(BUILDDIR):
-	mkdir -p $(BUILDDIR) bin/Release
+	mkdir -p $(BUILDDIR) build/Release
 
 $(BUILDDIR)/lvgl_converter.o: $(SRCDIR)/lvgl_converter.cpp | $(BUILDDIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
@@ -28,4 +28,4 @@ $(TARGET): $(OBJECTS)
 	$(CXX) $(OBJECTS) -o $@ $(LDFLAGS)
 
 clean:
-	rm -rf $(BUILDDIR) bin
+	rm -rf $(BUILDDIR) build
