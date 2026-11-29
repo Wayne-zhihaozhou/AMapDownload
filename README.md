@@ -88,6 +88,7 @@ mapdl.exe download \
 ```
 
 - 预设覆盖全部省级行政区及主要城市（见 `src/region.cpp` 的枚举表）。
+- 区域名支持中文或拼音（如 `杭州` / `hangzhou`），两者等价。
 - 区域边界框为 gcj02，统一按 gcj02 处理。
 - 运行 `mapdl.exe regions` 可列出全部可用区域名与范围。
 

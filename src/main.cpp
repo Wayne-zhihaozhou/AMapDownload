@@ -10,6 +10,21 @@
 
 static std::string trim(const std::string& s){ size_t a=0,b=s.size(); while(a<b&&isspace((unsigned char)s[a]))a++; while(b>a&&isspace((unsigned char)s[b-1]))b--; return s.substr(a,b-a); }
 
+static std::string ansiToUtf8(const std::string& s){
+    if (s.empty()) return s;
+    int cp = GetACP();
+    int wn = MultiByteToWideChar(cp, 0, s.c_str(), -1, nullptr, 0);
+    if (wn <= 1) return s;
+    std::wstring ws(wn, 0);
+    MultiByteToWideChar(cp, 0, s.c_str(), -1, ws.data(), wn);
+    int un = WideCharToMultiByte(CP_UTF8, 0, ws.data(), -1, nullptr, 0, nullptr, nullptr);
+    if (un <= 1) return s;
+    std::string us(un, 0);
+    WideCharToMultiByte(CP_UTF8, 0, ws.data(), -1, us.data(), un, nullptr, nullptr);
+    while (!us.empty() && us.back() == '\0') us.pop_back();
+    return us;
+}
+
 static void printUsage(){
     std::cout <<
     "地图瓦片下载器 (C++ CLI)\n\n"
@@ -20,7 +35,7 @@ static void printUsage(){
     "download 选项:\n"
     "  --minz <z> --maxz <z>    指定缩放级别\n"
     "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(gcj02度数)\n"
-    "  --region <name>            预设区域名(省/市),自动填充经纬度边界框,用 regions 查看所有可用区域\n"
+    "  --region <name>            预设区域名(省/市,支持中文名或拼音),自动填充经纬度边界框,用 regions 查看所有可用区域\n"
     "  --out <dir>              瓦片保存目录，默认 ./tiles\n"
     "  --proxy host:port        HTTP代理(默认直连，需要时填写 host:port)\n"
     "  --threads <N>            并发线程数(默认CPU核数)\n"
@@ -55,6 +70,7 @@ struct Args {
 
 static bool parseArgs(int argc, char** argv, Args& a){
     std::vector<std::string> av(argv+2, argv+argc);
+    for (auto& arg : av) arg = ansiToUtf8(arg);
     auto next = [&](int& i, const std::string& s){
         if (i+1 >= (int)av.size()){ std::cerr << "缺少参数: " << s << "\n"; exit(2); }
         return av[++i];
