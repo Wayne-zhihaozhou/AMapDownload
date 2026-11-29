@@ -36,3 +36,19 @@ C:\msys64\usr\bin\bash.exe -c 'export PATH="/ucrt64/bin:/mingw64/bin:/usr/bin:$P
    `-Wall` 下会输出：geo.cpp/task.cpp 的未使用变量、http.cpp 的未使用标签、
    以及对 `#pragma comment(lib, "ws2_32.lib")` 的 “ignoring pragma”（该语法仅 MSVC 有效）。
    均为无害警告，可忽略。
+
+## 提交与推送时的坑（git push via SSH）
+
+6. **MSYS bash 里 HOME 被设为 /home/admin，导致 git 的 ssh 找不到密钥**
+   `~/.ssh`（/home/admin/.ssh）是空的，真正的私钥与 known_hosts 在 Windows 的
+   `C:\Users\admin\.ssh`。git 调用的 ssh 按 `$HOME/.ssh` 查找，于是：
+   - 首次 push 报 “Host key verification failed”（known_hosts 为空）；
+   - 改用 `-o UserKnownHostsFile=/home/admin/.ssh/...` 又写不进去且找不到私钥，
+     报 “Permission denied (publickey)”。
+   解决：显式指定真实路径推送。
+   ```bash
+   export GIT_SSH_COMMAND="ssh -i /c/Users/admin/.ssh/id_ed25519 \
+     -o UserKnownHostsFile=/c/Users/admin/.ssh/known_hosts \
+     -o StrictHostKeyChecking=yes"
+   git push origin master
+   ```
