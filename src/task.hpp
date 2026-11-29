@@ -5,55 +5,55 @@
 #include <string>
 #include <functional>
 
-struct BlockRange {
+struct block_range {
     long x0, x1, y0, y1;
     std::string name;
-    long realCount = 0;
+    long real_count = 0;
 };
 
-struct TaskBlockDivide {
-    std::vector<std::array<long,2>> xRanges, yRanges;
+struct task_block_divide {
+    std::vector<std::array<long,2>> x_ranges, y_ranges;
 };
 
-struct LayerInst {
+struct layer_inst {
     int z = 0;
-    std::vector<MapPolygon> polygons;
-    long xStart=0, xEnd=0, yStart=0, yEnd=0;
-    long realCount = 0;
-    std::map<std::string, BlockRange> blocks;
+    std::vector<map_polygon> polygons;
+    long x_start=0, x_end=0, y_start=0, y_end=0;
+    long real_count = 0;
+    std::map<std::string, block_range> blocks;
 };
 
-struct ErrorTile { int z; long x, y; std::string blockName; };
+struct error_tile { int z; long x, y; std::string block_name; };
 
-struct DownloadConfig {
+struct download_config {
     std::vector<int> zooms;
-    std::vector<MapPolygon> polygons;
-    std::string tileUrl = "";
-    int pathStyleIndex = 3;
-    int imgType = 1;
-    std::string oriImgType = "png";
-    std::string savePath = "";
-    std::string inPath = "";
-    std::string mergeOutDir = "";
-    bool isCoverExists = false;
-    std::string mergeFormat = "png";
-    int errorHandlerType = 1;
-    int maxRetryPerTile = 3;
-    int retryPasses = 5;
+    std::vector<map_polygon> polygons;
+    std::string tile_url = "";
+    int path_style_index = 3;
+    int img_type = 1;
+    std::string ori_img_type = "png";
+    std::string save_path = "";
+    std::string in_path = "";
+    std::string merge_out_dir = "";
+    bool is_cover_exists = false;
+    std::string merge_format = "png";
+    int error_handler_type = 1;
+    int max_retry_per_tile = 3;
+    int retry_passes = 5;
     int threads = 0;
     std::string proxy = "";
     std::function<void(const std::string&)> log;
 };
 
 namespace task {
-    TaskBlockDivide blockDivide(long xStart, long xEnd, long yStart, long yEnd, double d);
+    task_block_divide block_divide(long x_start, long x_end, long y_start, long y_end, double d);
 
-    LayerInst calcLayerInst(int zoom, const std::vector<MapPolygon>& polygons, const DownloadConfig& cfg);
+    layer_inst calc_layer_inst(int zoom, const std::vector<map_polygon>& polygons, const download_config& cfg);
 
-    std::map<std::string, ErrorTile> downloadLayer(LayerInst& inst, const DownloadConfig& cfg);
+    std::map<std::string, error_tile> download_layer(layer_inst& inst, const download_config& cfg);
 
-    std::map<std::string, ErrorTile> errorRetry(LayerInst& inst, std::map<std::string, ErrorTile>& errors, const DownloadConfig& cfg);
+    std::map<std::string, error_tile> error_retry(layer_inst& inst, std::map<std::string, error_tile>& errors, const download_config& cfg);
 
-    std::string mergeLayer(const LayerInst& inst, const DownloadConfig& cfg);
+    std::string merge_layer(const layer_inst& inst, const download_config& cfg);
 }
 #include <array>

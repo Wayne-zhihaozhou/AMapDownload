@@ -2,67 +2,67 @@
 #include <vector>
 #include "geo.hpp"
 
-const double PI = 3.14159265358979;
-const double RM = 20037508.342789244;
-const double WGS_A = 6378137.0;
-const double WGS_EE = 0.00669437999014;
+const double pi = 3.14159265358979;
+const double rm = 20037508.342789244;
+const double wgs_a = 6378137.0;
+const double wgs_ee = 0.00669437999014;
 
-LngLatPoint::LngLatPoint() : lng(0.0), lat(0.0) {}
-LngLatPoint::LngLatPoint(double lng, double lat) : lng(lng), lat(lat) {}
+lng_lat_point::lng_lat_point() : lng(0.0), lat(0.0) {}
+lng_lat_point::lng_lat_point(double lng, double lat) : lng(lng), lat(lat) {}
 
-MercatorPoint::MercatorPoint() : x(0.0), y(0.0) {}
-MercatorPoint::MercatorPoint(double x, double y) : x(x), y(y) {}
+mercator_point::mercator_point() : x(0.0), y(0.0) {}
+mercator_point::mercator_point(double x, double y) : x(x), y(y) {}
 
-namespace GeoUtils {
+namespace geo_utils {
 
-static bool outOfChina(double lng, double lat){ return !(lng>72.009 && lng<137.8365 && lat>0.8293 && lat<55.8154); }
+static bool out_of_china(double lng, double lat){ return !(lng>72.009 && lng<137.8365 && lat>0.8293 && lat<55.8154); }
 
-static LngLatPoint wgs84_to_gcj02(const LngLatPoint& p){
-    if (outOfChina(p.lng, p.lat)) return p;
+static lng_lat_point wgs84_to_gcj02(const lng_lat_point& p){
+    if (out_of_china(p.lng, p.lat)) return p;
     double lng = p.lng, lat = p.lat;
-    double dLat = sin(3.0*PI*lng/180.0)*cos(3.0*PI*lat/180.0)+0.3*cos(3.0*PI*lng/180.0)-0.1*sin(3.0*PI*lat/180.0)+0.2*cos(10.0*PI*lng/180.0)+0.2*cos(3.0*PI*lat/180.0)+1.5*(cos(20.0*PI*lng/180.0)-0.4*sin(10.0*PI*lng/180.0))/PI;
-    double dLng = cos(3.0*PI*lng/180.0)*sin(3.0*PI*lat/180.0)+0.3*sin(3.0*PI*lng/180.0)+0.2*cos(4.0*PI*lng/180.0)-0.15*sin(PI*lat/180.0*3.0)+0.25*cos(PI*(lng+lat)/180.0)+0.10*PI/180.0;
-    double ddA = 0.00669437999014, a = WGS_A;
-    double m = sqrt(a/(1-ddA*sin(lat*PI/180.0)*sin(lat*PI/180.0)));
-    double N = a/sqrt(1-ddA*sin(lat*PI/180.0)*sin(lat*PI/180.0));
-    double t = tan(lat*PI/180.0);
-    double dt = (dLat - 3.0e-4)*(PI/180.0)/(a*(1-ddA)/(1-ddA*t*t)+N);
-    double dl = (dLng - 3.0e-4)/(cos(lat*PI/180.0)*(N/a));
-    return LngLatPoint(lng+dl, lat+dt);
+    double d_lat = sin(3.0*pi*lng/180.0)*cos(3.0*pi*lat/180.0)+0.3*cos(3.0*pi*lng/180.0)-0.1*sin(3.0*pi*lat/180.0)+0.2*cos(10.0*pi*lng/180.0)+0.2*cos(3.0*pi*lat/180.0)+1.5*(cos(20.0*pi*lng/180.0)-0.4*sin(10.0*pi*lng/180.0))/pi;
+    double d_lng = cos(3.0*pi*lng/180.0)*sin(3.0*pi*lat/180.0)+0.3*sin(3.0*pi*lng/180.0)+0.2*cos(4.0*pi*lng/180.0)-0.15*sin(pi*lat/180.0*3.0)+0.25*cos(pi*(lng+lat)/180.0)+0.10*pi/180.0;
+    double dd_a = 0.00669437999014, a = wgs_a;
+    double m = sqrt(a/(1-dd_a*sin(lat*pi/180.0)*sin(lat*pi/180.0)));
+    double n = a/sqrt(1-dd_a*sin(lat*pi/180.0)*sin(lat*pi/180.0));
+    double t = tan(lat*pi/180.0);
+    double dt = (d_lat - 3.0e-4)*(pi/180.0)/(a*(1-dd_a)/(1-dd_a*t*t)+n);
+    double dl = (d_lng - 3.0e-4)/(cos(lat*pi/180.0)*(n/a));
+    return lng_lat_point(lng+dl, lat+dt);
 }
 
-LngLatPoint gcj02_To_wgs84(const LngLatPoint& p){
-    if (outOfChina(p.lng, p.lat)) return p;
-    LngLatPoint wgs = p;
+lng_lat_point gcj02_to_wgs84(const lng_lat_point& p){
+    if (out_of_china(p.lng, p.lat)) return p;
+    lng_lat_point wgs = p;
     for (int i = 0; i < 12; i++){
-        LngLatPoint c = wgs84_to_gcj02(wgs);
+        lng_lat_point c = wgs84_to_gcj02(wgs);
         wgs.lng += (p.lng - c.lng);
         wgs.lat += (p.lat - c.lat);
     }
     return wgs;
 }
 
-MercatorPoint LngLat2Mercator(const LngLatPoint& p){
-    double x = WGS_A * p.lng * PI / 180.0;
-    double y = WGS_A * log(tan((90.0 + p.lat) * PI / 360.0));
-    return MercatorPoint(x, y);
+mercator_point lng_lat2_mercator(const lng_lat_point& p){
+    double x = wgs_a * p.lng * pi / 180.0;
+    double y = wgs_a * log(tan((90.0 + p.lat) * pi / 360.0));
+    return mercator_point(x, y);
 }
 
-Tile getTile(int z, long x, long y){
+tile get_tile(int z, long x, long y){
     long n = 1L << z;
-    double xMin = (double)x / n * 2 * RM - RM;
-    double xMax = (double)(x+1) / n * 2 * RM - RM;
-    double yTop = RM - (double)y / n * 2 * RM;
-    double yBot = RM - (double)(y+1) / n * 2 * RM;
-    return Tile{xMin, yBot, xMax, yTop};
+    double x_min = (double)x / n * 2 * rm - rm;
+    double x_max = (double)(x+1) / n * 2 * rm - rm;
+    double y_top = rm - (double)y / n * 2 * rm;
+    double y_bot = rm - (double)(y+1) / n * 2 * rm;
+    return tile{x_min, y_bot, x_max, y_top};
 }
 
-static bool pointInPoly(const MercatorPoint& p, const std::vector<MercatorPoint>& path){
+static bool point_in_poly(const mercator_point& p, const std::vector<mercator_point>& path){
     if (path.size() < 3) return false;
     bool in = false;
     for (size_t i = 0, j = path.size()-1; i < path.size(); j = i++){
-        const MercatorPoint& a = path[i];
-        const MercatorPoint& b = path[j];
+        const mercator_point& a = path[i];
+        const mercator_point& b = path[j];
         if ((a.y > p.y) != (b.y > p.y)){
             double x = (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x;
             if (p.x < x) in = !in;
@@ -71,14 +71,14 @@ static bool pointInPoly(const MercatorPoint& p, const std::vector<MercatorPoint>
     return in;
 }
 
-bool isMapPolygonInTile(const Tile& t, const MapPolygon& poly){
-    for (auto& mp : poly.path) if (mp.x < t.xMin || mp.x > t.xMax || mp.y < t.yMin || mp.y > t.yMax) return false;
+bool is_map_polygon_in_tile(const tile& t, const map_polygon& poly){
+    for (auto& mp : poly.path) if (mp.x < t.x_min || mp.x > t.x_max || mp.y < t.y_min || mp.y > t.y_max) return false;
     return !poly.path.empty();
 }
 
-bool isTileInMapPolygon(const Tile& t, const MapPolygon& poly){
-    MercatorPoint corners[4] = {{t.xMin,t.yMin},{t.xMax,t.yMin},{t.xMax,t.yMax},{t.xMin,t.yMax}};
-    for (auto& c : corners) if (pointInPoly(c, poly.path)) return true;
+bool is_tile_in_map_polygon(const tile& t, const map_polygon& poly){
+    mercator_point corners[4] = {{t.x_min,t.y_min},{t.x_max,t.y_min},{t.x_max,t.y_max},{t.x_min,t.y_max}};
+    for (auto& c : corners) if (point_in_poly(c, poly.path)) return true;
     return false;
 }
 

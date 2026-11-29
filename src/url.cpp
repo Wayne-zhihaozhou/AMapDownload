@@ -6,16 +6,16 @@
 
 namespace url {
 
-const std::vector<std::string> PATH_STYLES = {
+const std::vector<std::string> path_styles = {
     "{z}/{x}/{y}",
     "{z}/{xy}",
     "{z}/{xz}{y}",
     "{z}/{x}/{y}"
 };
 
-std::vector<std::string> expandUrl(const std::string& url) {
-    struct Ph { std::string inner; };
-    std::vector<Ph> phs;
+std::vector<std::string> expand_url(const std::string& url) {
+    struct ph { std::string inner; };
+    std::vector<ph> phs;
     std::vector<std::string> segs;
     size_t i = 0, last = 0;
     while (i < url.size()) {
@@ -30,7 +30,7 @@ std::vector<std::string> expandUrl(const std::string& url) {
     }
     segs.push_back(url.substr(last));
 
-    auto expandGroup = [](const std::string& inner) -> std::vector<std::string> {
+    auto expand_group = [](const std::string& inner) -> std::vector<std::string> {
         std::vector<std::string> vals;
         if (inner == "s") {
             vals = {"0", "1", "2", "3"};
@@ -52,21 +52,21 @@ std::vector<std::string> expandUrl(const std::string& url) {
         return vals;
     };
 
-    std::vector<std::vector<std::string>> valLists;
-    for (auto& ph : phs) valLists.push_back(expandGroup(ph.inner));
+    std::vector<std::vector<std::string>> val_lists;
+    for (auto& ph : phs) val_lists.push_back(expand_group(ph.inner));
 
     size_t total = 1;
-    for (auto& vl : valLists) total *= vl.size();
+    for (auto& vl : val_lists) total *= vl.size();
     std::vector<std::string> out;
     out.reserve(total);
     for (size_t c = 0; c < total; ++c) {
         std::string s = segs[0];
         size_t rem = c;
-        for (size_t p = 0; p < valLists.size(); ++p) {
-            size_t sz = valLists[p].size();
+        for (size_t p = 0; p < val_lists.size(); ++p) {
+            size_t sz = val_lists[p].size();
             size_t idx = rem % sz;
             rem /= sz;
-            s += valLists[p][idx];
+            s += val_lists[p][idx];
             s += segs[p + 1];
         }
         out.push_back(s);
@@ -75,8 +75,8 @@ std::vector<std::string> expandUrl(const std::string& url) {
     return out;
 }
 
-std::string getDialectUrl(const std::string& oriUrl, int z, long x, long y) {
-    std::string out = oriUrl;
+std::string get_dialect_url(const std::string& ori_url, int z, long x, long y) {
+    std::string out = ori_url;
     auto repl = [](std::string& s, const std::string& from, const std::string& to) {
         size_t pos;
         while ((pos = s.find(from)) != std::string::npos) { s.replace(pos, from.size(), to); }
@@ -87,8 +87,8 @@ std::string getDialectUrl(const std::string& oriUrl, int z, long x, long y) {
     return out;
 }
 
-std::string getFilePathNameNoSuffix(const std::string& pathStyle, int z, long x, long y) {
-    std::string out = pathStyle;
+std::string get_file_path_name_no_suffix(const std::string& path_style, int z, long x, long y) {
+    std::string out = path_style;
     auto repl = [](std::string& s, const std::string& from, const std::string& to) {
         size_t pos;
         while ((pos = s.find(from)) != std::string::npos) { s.replace(pos, from.size(), to); }
@@ -101,10 +101,10 @@ std::string getFilePathNameNoSuffix(const std::string& pathStyle, int z, long x,
     return out;
 }
 
-std::string getImageFileSuffix(int imgType, const std::string& oriImgType) {
-    if (imgType == 1) return "png";
-    if (oriImgType.empty()) return "png";
-    return oriImgType;
+std::string get_image_file_suffix(int img_type, const std::string& ori_img_type) {
+    if (img_type == 1) return "png";
+    if (ori_img_type.empty()) return "png";
+    return ori_img_type;
 }
 
 }

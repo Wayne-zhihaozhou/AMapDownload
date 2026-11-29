@@ -5,37 +5,37 @@
 #include <vector>
 
 namespace {
-    std::string safeStr(const JsonValue* v) {
-        if (!v || !v->isStr()) return std::string();
-        return v->asStr();
+    std::string safe_str(const json_value* v) {
+        if (!v || !v->is_str()) return std::string();
+        return v->as_str();
     }
-    double safeNum(const JsonValue* v, double def = 0) {
-        if (!v || !v->isNum()) return def;
-        return v->asNum();
+    double safe_num(const json_value* v, double def = 0) {
+        if (!v || !v->is_num()) return def;
+        return v->as_num();
     }
 }
 
 namespace regiondb {
 
-static std::vector<Region> gRegions;
-static std::map<std::string, const Region*> gByName;
-static std::map<std::string, const Region*> gByAdcode;
+static std::vector<region> g_g_regions;
+static std::map<std::string, const region*> g_g_by_name;
+static std::map<std::string, const region*> g_g_by_adcode;
 
-void collectRegions(const JsonValue& node, int level, std::vector<Region>& out) {
-    Region r;
-    r.name = safeStr(node.member("name"));
-    r.adcode = safeStr(node.member("adcode"));
-    const JsonValue* bb = node.member("bbox");
+void collect_regions(const json_value& node, int level, std::vector<region>& out) {
+    region r;
+    r.name = safe_str(node.member("name"));
+    r.adcode = safe_str(node.member("adcode"));
+    const json_value* bb = node.member("bbox");
     if (bb) {
-        r.minLng = safeNum(bb->member("minlng"));
-        r.minLat = safeNum(bb->member("minlat"));
-        r.maxLng = safeNum(bb->member("maxlng"));
-        r.maxLat = safeNum(bb->member("maxlat"));
+        r.min_lng = safe_num(bb->member("minlng"));
+        r.min_lat = safe_num(bb->member("minlat"));
+        r.max_lng = safe_num(bb->member("maxlng"));
+        r.max_lat = safe_num(bb->member("maxlat"));
     }
     out.push_back(r);
-    const JsonValue* kids = node.member(level == 0 ? "cities" : "districts");
-    if (kids && kids->isArr()) {
-        for (const auto& c : kids->arr) collectRegions(c, level + 1, out);
+    const json_value* kids = node.member(level == 0 ? "cities" : "districts");
+    if (kids && kids->is_arr()) {
+        for (const auto& c : kids->arr) collect_regions(c, level + 1, out);
     }
 }
 
@@ -46,44 +46,44 @@ bool load(const std::string& path) {
     std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     in.close();
     if (text.empty()) return false;
-    JsonValue root;
+    json_value root;
     try {
-        root = JsonValue::parse(text);
-    } catch (const JsonParseError&) {
+        root = json_value::parse(text);
+    } catch (const json_parse_error&) {
         return false;
     }
-    const JsonValue* provinces = root.member("provinces");
-    if (!provinces || !provinces->isArr()) return false;
+    const json_value* provinces = root.member("provinces");
+    if (!provinces || !provinces->is_arr()) return false;
 
-    for (const auto& p : provinces->arr) collectRegions(p, 0, gRegions);
+    for (const auto& p : provinces->arr) collect_regions(p, 0, g_g_regions);
 
-    for (const auto& r : gRegions) {
-        if (!r.name.empty()) gByName[r.name] = &r;
-        if (!r.adcode.empty()) gByAdcode[r.adcode] = &r;
+    for (const auto& r : g_g_regions) {
+        if (!r.name.empty()) g_g_by_name[r.name] = &r;
+        if (!r.adcode.empty()) g_g_by_adcode[r.adcode] = &r;
     }
-    return !gRegions.empty();
+    return !g_g_regions.empty();
 }
 
-const Region* findByName(const std::string& name) {
-    auto it = gByName.find(name);
-    return it == gByName.end() ? nullptr : it->second;
+const region* find_by_name(const std::string& name) {
+    auto it = g_g_by_name.find(name);
+    return it == g_g_by_name.end() ? nullptr : it->second;
 }
 
-const Region* findByAdcode(const std::string& adcode) {
-    auto it = gByAdcode.find(adcode);
-    return it == gByAdcode.end() ? nullptr : it->second;
+const region* find_by_adcode(const std::string& adcode) {
+    auto it = g_g_by_adcode.find(adcode);
+    return it == g_g_by_adcode.end() ? nullptr : it->second;
 }
 
-const Region* find(const std::string& nameOrAdcode) {
-    const Region* r = findByName(nameOrAdcode);
+const region* find(const std::string& name_or_adcode) {
+    const region* r = find_by_name(name_or_adcode);
     if (r) return r;
-    return findByAdcode(nameOrAdcode);
+    return find_by_adcode(name_or_adcode);
 }
 
 void reset() {
-    gRegions.clear();
-    gByName.clear();
-    gByAdcode.clear();
+    g_g_regions.clear();
+    g_g_by_name.clear();
+    g_g_by_adcode.clear();
 }
 
 }

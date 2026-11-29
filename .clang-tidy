@@ -1,6 +1,6 @@
 Checks: '-*,readability-identifier-naming'
 CheckOptions:
-  # 1. 类型命名 (类、结构体、枚举、类型别名)
+  # 类型
   - key: readability-identifier-naming.ClassCase
     value: lower_case
   - key: readability-identifier-naming.StructCase
@@ -12,20 +12,23 @@ CheckOptions:
   - key: readability-identifier-naming.TypedefCase
     value: lower_case
 
-  # 2. 函数命名
+  # 函数
   - key: readability-identifier-naming.FunctionCase
     value: lower_case
   - key: readability-identifier-naming.MethodCase
     value: lower_case
 
-  # 3. 变量命名
-  - key: readability-identifier-naming.VariableCase
+  # 变量
+  - key: readability-identifier-naming.LocalVariableCase
     value: lower_case
   - key: readability-identifier-naming.ParameterCase
     value: lower_case
+  - key: readability-identifier-naming.VariableCase
+    value: lower_case
+
+  # 成员变量
   - key: readability-identifier-naming.MemberCase
     value: lower_case
-  # 类成员变量加后缀下划线 (例如: size_)
   - key: readability-identifier-naming.PrivateMemberCase
     value: lower_case
   - key: readability-identifier-naming.PrivateMemberSuffix
@@ -34,35 +37,35 @@ CheckOptions:
     value: lower_case
   - key: readability-identifier-naming.ProtectedMemberSuffix
     value: '_'
-  # 全局变量加前缀 g_ (例如: g_global_var)
+
+  # 全局/静态变量
   - key: readability-identifier-naming.GlobalVariableCase
     value: lower_case
   - key: readability-identifier-naming.GlobalVariablePrefix
     value: 'g_'
-  # 静态变量加前缀 s_ (例如: s_instance)
   - key: readability-identifier-naming.StaticVariableCase
     value: lower_case
   - key: readability-identifier-naming.StaticVariablePrefix
     value: 's_'
 
-  # 4. 常量与枚举值
+  # 常量与枚举值
   - key: readability-identifier-naming.ConstantCase
     value: lower_case
   - key: readability-identifier-naming.EnumConstantCase
     value: lower_case
+  - key: readability-identifier-naming.ScopedEnumConstantCase
+    value: lower_case
   - key: readability-identifier-naming.ConstexprVariableCase
     value: lower_case
 
-  # 5. 命名空间
+  # 命名空间
   - key: readability-identifier-naming.NamespaceCase
     value: lower_case
 
-  # 6. 宏定义 (必须全大写)
+  # 宏
   - key: readability-identifier-naming.MacroDefinitionCase
     value: UPPER_CASE
 
-  # 7. 模板参数 (单字母大写或 PascalCase)
+  # 模板参数
   - key: readability-identifier-naming.TemplateParameterCase
     value: CamelCase
-  - key: readability-identifier-naming.TemplateParameterPrefix
-    value: ''

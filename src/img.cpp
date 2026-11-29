@@ -7,8 +7,8 @@
 
 namespace img {
 
-RgbaImage readTile(const std::string& path) {
-    RgbaImage im;
+rgba_image read_tile(const std::string& path) {
+    rgba_image im;
     int w = 0, h = 0, comp = 0;
     uint8_t* px = stbi_load(path.c_str(), &w, &h, &comp, 4);
     if (!px || w <= 0 || h <= 0) return im;
@@ -20,14 +20,14 @@ RgbaImage readTile(const std::string& path) {
     return im;
 }
 
-static bool writePng(const RgbaImage& im, const std::string& path) {
+static bool write_png(const rgba_image& im, const std::string& path) {
     if (im.w <= 0 || im.h <= 0 || im.px.empty()) return false;
     int stride = im.w * 4;
     return stbi_write_png(path.c_str(), im.w, im.h, 4, im.px.data(), stride) != 0;
 }
 
-bool writeImage(const RgbaImage& im, const std::string& path) {
-    return writePng(im, path);
+bool write_image(const rgba_image& im, const std::string& path) {
+    return write_png(im, path);
 }
 
 }

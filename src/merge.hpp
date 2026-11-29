@@ -4,17 +4,17 @@
 #include <string>
 #include <mutex>
 
-class MergeEngine {
+class merge_engine {
 public:
-    static const int TILE_W = 256, TILE_H = 256;
-    MergeEngine();
+    static const int tile_w = 256, tile_h = 256;
+    merge_engine();
     void init(int width, int height);
-    void mergeTile(const std::vector<uint8_t>& rgba, int w, int h, long posX, long posY, bool flag);
-    void mergeTileFile(const std::string& pathAndName, long posX, long posY, bool flag);
+    void merge_tile(const std::vector<uint8_t>& rgba, int w, int h, long pos_x, long pos_y, bool flag);
+    void merge_tile_file(const std::string& path_and_name, long pos_x, long pos_y, bool flag);
     std::string output(const std::string& dir, const std::string& name, const std::string& format);
     void destroy();
 private:
-    std::vector<uint8_t> m_canvas;
-    int m_w = 0, m_h = 0;
-    std::mutex m_mtx;
+    std::vector<uint8_t> m_canvas_;
+    int m_w_ = 0, m_h_ = 0;
+    std::mutex m_mtx_;
 };

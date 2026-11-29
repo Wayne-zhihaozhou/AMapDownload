@@ -2,15 +2,15 @@
 #include <string>
 
 namespace regiondb {
-    struct Region {
+    struct region {
         std::string name;
         std::string adcode;
-        double minLng = 0, minLat = 0, maxLng = 0, maxLat = 0;
+        double min_lng = 0, min_lat = 0, max_lng = 0, max_lat = 0;
     };
 
     bool load(const std::string& path);
-    const Region* findByName(const std::string& name);
-    const Region* findByAdcode(const std::string& adcode);
-    const Region* find(const std::string& nameOrAdcode);
+    const region* find_by_name(const std::string& name);
+    const region* find_by_adcode(const std::string& adcode);
+    const region* find(const std::string& name_or_adcode);
     void reset();
 }
