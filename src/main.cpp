@@ -22,7 +22,6 @@ static void printUsage(){
     "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(gcj02度数)\n"
     "  --region <name>            预设区域名(省/市),自动填充经纬度边界框,用 regions 查看所有可用区域\n"
     "  --out <dir>              瓦片保存目录，默认 ./tiles\n"
-    "  --pathstyle <0..3>       文件路径模板索引(默认3)\n"
     "  --proxy host:port        HTTP代理(默认直连，需要时填写 host:port)\n"
     "  --threads <N>            并发线程数(默认CPU核数)\n"
     "  --cover                  覆盖已存在的瓦片\n"
@@ -45,7 +44,6 @@ struct Args {
     bool haveBbox=false; double bbox[4]={0,0,0,0};
     std::string region;
     std::string out = "tiles";
-    int pathstyle=3;
     std::string proxy;
     int threads=0;
     bool cover=false;
@@ -67,7 +65,6 @@ static bool parseArgs(int argc, char** argv, Args& a){
         else if (s=="--maxz") a.maxz=std::stoi(next(i,s));
         else if (s=="--bbox"){ auto v=splitComma(next(i,s)); if(v.size()!=4){std::cerr<<"--bbox需要4个数\n";return false;} for(int k=0;k<4;k++)a.bbox[k]=std::stod(v[k]); a.haveBbox=true; }
         else if (s=="--out") a.out=next(i,s);
-        else if (s=="--pathstyle") a.pathstyle=std::stoi(next(i,s));
         else if (s=="--region") a.region=next(i,s);
         else if (s=="--proxy") a.proxy=next(i,s);
         else if (s=="--threads") a.threads=std::stoi(next(i,s));
