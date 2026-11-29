@@ -5,7 +5,7 @@
 
 ---
 
-## 2. 用法
+## 1. 用法
 
 ```
 lvglConverter <inputFolder> [options]
@@ -21,7 +21,7 @@ lvglConverter <inputFolder> [options]
 
 ---
 
-## 3. 退出码
+## 2. 退出码
 
 | 退出码 | 含义 |
 | --- | --- |
@@ -31,7 +31,7 @@ lvglConverter <inputFolder> [options]
 
 ---
 
-## 4. 示例
+## 3. 示例
 
 ```bash
 # 基本转换(输出固定为 RGB565SWAP,默认覆盖已存在的 .bin)
