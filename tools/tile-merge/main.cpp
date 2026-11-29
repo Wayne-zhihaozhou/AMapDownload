@@ -86,36 +86,36 @@ static int runMerge(int argc, char** argv){
     if (!parseMergeArgs(argc, argv, a)) return 1;
     if (a.minz<0||a.maxz<0){ std::cerr << "错误: 需要 --minz/--maxz\n"; return 2; }
 
-    DownloadConfig cfg;
-    cfg.inPath = a.in + "/";
-    cfg.mergeOutDir = a.out.empty() ? (a.in + "/tile-merge/") : (a.out + "/");
+    download_config cfg;
+    cfg.in_path = a.in + "/";
+    cfg.merge_out_dir = a.out.empty() ? (a.in + "/tile-merge/") : (a.out + "/");
     cfg.threads = a.threads;
     cfg.log = [](const std::string& s){ std::cout << "[tile-merge] " << s << "\n"; std::cout.flush(); };
 
     if (!a.haveBbox && !a.region.empty()){
-        const regiondb::Region* reg = regiondb::find(a.region);
+        const regiondb::region* reg = regiondb::find(a.region);
         if (reg){
-            a.bbox[0]=reg->minLng; a.bbox[1]=reg->minLat; a.bbox[2]=reg->maxLng; a.bbox[3]=reg->maxLat;
+            a.bbox[0]=reg->min_lng; a.bbox[1]=reg->min_lat; a.bbox[2]=reg->max_lng; a.bbox[3]=reg->max_lat;
             a.haveBbox=true;
-            std::cout << "[tile-merge] 区域边界: " << reg->name << " (" << reg->minLng << "," << reg->minLat << "~" << reg->maxLng << "," << reg->maxLat << ")\n";
+            std::cout << "[tile-merge] 区域边界: " << reg->name << " (" << reg->min_lng << "," << reg->min_lat << "~" << reg->max_lng << "," << reg->max_lat << ")\n";
         } else {
             std::cerr << "配置中未找到区域: " << a.region << "(请提供 --bbox 或确保 mapdl_regions.json 包含该区域)\n"; return 2;
         }
     }
     if (!a.haveBbox){ std::cerr << "错误: 需要 --bbox 或 --region\n"; return 2; }
 
-    LngLatPoint corners[4]={{a.bbox[0],a.bbox[1]},{a.bbox[2],a.bbox[1]},{a.bbox[2],a.bbox[3]},{a.bbox[0],a.bbox[3]}};
-    std::vector<MercatorPoint> pts;
-    for (auto& c:corners) pts.push_back(GeoUtils::LngLat2Mercator(c));
-    MapPolygon poly; poly.path = pts;
-    std::vector<MapPolygon> polys{poly};
+    lng_lat_point corners[4]={{a.bbox[0],a.bbox[1]},{a.bbox[2],a.bbox[1]},{a.bbox[2],a.bbox[3]},{a.bbox[0],a.bbox[3]}};
+    std::vector<mercator_point> pts;
+    for (auto& c:corners) pts.push_back(geo_utils::lng_lat2_mercator(c));
+    map_polygon poly; poly.path = pts;
+    std::vector<map_polygon> polys{poly};
 
     long errorsTotal=0;
     for (int z=a.minz;z<=a.maxz;++z){
-        LayerInst inst = task::calcLayerInst(z, polys, cfg);
-        if (inst.realCount==0){ std::cout << "[tile-merge] 第"<<z<<"级在区域内无瓦片，跳过\n"; continue; }
-        errorsTotal += inst.realCount;
-        std::string path = task::mergeLayer(inst, cfg);
+        layer_inst inst = task::calc_layer_inst(z, polys, cfg);
+        if (inst.real_count==0){ std::cout << "[tile-merge] 第"<<z<<"级在区域内无瓦片，跳过\n"; continue; }
+        errorsTotal += inst.real_count;
+        std::string path = task::merge_layer(inst, cfg);
         (void)path;
     }
     std::cout << "[tile-merge] 合并完成：共处理 " << errorsTotal << " 片\n";
