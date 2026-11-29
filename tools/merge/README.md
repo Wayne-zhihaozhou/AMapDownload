@@ -29,12 +29,12 @@ mapdl-merge.exe [options]
 ## 示例
 
 ```bash
-# 用区域名（昆山），合并 12~14 级，输出到 tiles/kunshan/tile-merge/
-mapdl-merge.exe --in tiles/kunshan --region 昆山市 --minz 12 --maxz 14
+# 用区域名（北京），合并 12~14 级，输出到 tiles/beijing/tile-merge/
+mapdl-merge.exe --in tiles/beijing --region 北京市 --minz 12 --maxz 14
 
 # 显式指定边界框，并自定义输出目录
 mapdl-merge.exe --in ./tiles --out ./merged \
-    --bbox 120.867,31.151,121.114,31.489 --minz 12 --maxz 14
+    --bbox 115.84,39.43,117.12,41.05 --minz 12 --maxz 14
 ```
 
 ## 输出
