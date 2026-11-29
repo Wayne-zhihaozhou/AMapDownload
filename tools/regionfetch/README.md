@@ -1,19 +1,32 @@
-# 高德区域信息获取工具 (rf)
+# 高德区域边界获取工具（rf）使用说明
 
-独立的高德行政区边界获取 CLI，与地图瓦片下载器 `mapdl` 分离。用于先一次性从高德拉取全部省/市/区县边界并完整保存到磁盘，再离线把该文件转换成下载器可使用的 `mapdl_regions.json`。
+## 这个工具是干什么的
 
-## 如何获取 API Key
+`rf` 是一个独立的命令行小工具，专门用来从高德地图获取全国省、市、区县的行政边界信息。它跟地图瓦片下载器 `mapdl` 是两个分开的工具，各干各的活。
 
-本工具调用高德「Web服务」接口，必须使用 **Web服务** 类型的 Key（在控制台创建时选择「Web服务」类别；JS 密钥不可用）。获取步骤：
+整个使用流程分两步：
 
-1. **注册并登录**：前往 [高德开放平台](https://lbs.amap.com/)，打开[控制台](https://console.amap.com)，注册一个开发者账号并完成实名认证。
-2. **创建应用**：进入「应用管理」，点击「创建新应用」，随意填写名称与类型即可。
-3. **添加 Key**：在该应用下点击「添加 Key」，名称随意填写。创建时若让你选密钥类型，请选择 **「Web服务」**。
-4. 复制生成的 Key，用于下面的 `fetch` / `convert` 命令（`--key <KEY>`）。
+1. **联网拉取一次**：从高德接口把所有省、市、区县的边界数据完整下载下来，存成一个 JSON 文件。
+2. **离线转换多次**：把上一步的文件转换成下载器 `mapdl` 能用的 `mapdl_regions.json`。这一步不需要联网，可以反复执行。
 
-> 免费额度：Web服务接口约 **150000 次/天** 的免费调用配额，足够一次性拉取全国省/市/区县数据。超出或限额用尽会返回错误并退出，不会部分写入。
+---
 
-## 用法
+## 第一步：申请高德 API Key
+
+这个工具用的是高德的「Web服务」接口，所以 Key 必须是 **Web服务** 类型。如果你建的是 JS 密钥，是用不了的。
+
+申请步骤：
+
+1. **注册登录**：打开 [高德开放平台](https://lbs.amap.com/)，进入[控制台](https://console.amap.com)，注册开发者账号并完成实名认证。
+2. **创建应用**：在「应用管理」里点「创建新应用」，名字和类型随便填。
+3. **添加 Key**：在这个应用下点「添加 Key」，名字随便填。**关键是类型要选「Web服务」**。
+4. **复制 Key**：生成后复制这串 Key，后面 `fetch` 和 `convert` 命令要用（参数是 `--key <KEY>`）。
+
+> **免费额度**：Web服务接口每天大约有 **150000 次** 免费调用，拉一遍全国数据绰绰有余。如果额度用完或出错，程序会直接报错退出，不会只写一半文件。
+
+---
+
+## 命令一览
 
 ```
 rf.exe help [-h | --help]
@@ -21,81 +34,118 @@ rf.exe fetch <outfile> --key <KEY> [--throttle <sec>]
 rf.exe convert <infile> <outfile>
 ```
 
-### help
+一共就三个命令：`help`、`fetch`、`convert`。
 
-打印用法说明。可用 `help`、`-h` 或 `--help`。
+---
 
-### fetch
+## help：看帮助
 
-从高德 `districts` 接口逐层拉取省、市、区县边界，完整保存为 JSON（含每个区域的名称 `name`、行政区代码 `adcode`、区号 `citycode`、级别 `level`、中心点 `center`、矩形框 `bbox` 与多边形坐标 `polyline`）。网络请求较重，建议只运行一次。
+打印用法说明。`help`、`-h`、`--help` 三种写法都行。
+
+---
+
+## fetch：联网拉取边界数据
+
+从高德的 `districts` 接口一层层往下拉：省 → 市 → 区县。拉到的每个区域都会完整保存，包括：
+
+- 名称 `name`
+- 行政区代码 `adcode`
+- 区号 `citycode`
+- 级别 `level`
+- 中心点 `center`
+- 矩形框 `bbox`
+- 多边形坐标 `polyline`
+
+因为要发很多网络请求，**建议只运行一次**，把数据存好。
+
+**参数说明：**
 
 | 参数 | 是否必需 | 说明 |
 |---|---|---|
-| `<outfile>` | 是（位置参数） | 完整 JSON 输出文件路径，如 `amap_region_raw.json` |
-| `--key <KEY>` | 是 | 高德 **Web服务** 类型 API Key（JS 密钥不可用） |
-| `--throttle <sec>` | 否 | 每次请求间隔秒数，默认 `0`（不延迟） |
+| `<outfile>` | 是（位置参数） | 输出的完整 JSON 文件路径，比如 `amap_region_raw.json` |
+| `--key <KEY>` | 是 | 高德 **Web服务** 类型的 API Key（JS 密钥不行） |
+| `--throttle <sec>` | 否 | 每次请求之间等几秒，默认 `0`（不等待） |
 
-示例：
+**示例：**
 
 ```
 rf.exe fetch amap_region_raw.json --key <YOUR_KEY> --throttle 0.2
 ```
 
-### convert
+---
 
-读取 fetch 生成的完整文件，提取省/市/区县的矩形框，生成 `mapdl` 的 `regiondb::load` 可消费的 `mapdl_regions.json`（仅保留 name/adcode/bbox，不含 polyline/citycode/level/center）。可脱离网络反复执行。
+## convert：离线转换成下载器配置
+
+读取 `fetch` 生成的那个完整文件，只提取省/市/区县的矩形框，生成 `mapdl` 的 `regiondb::load` 能用的 `mapdl_regions.json`。
+
+输出文件**只保留三个字段**：`name`、`adcode`、`bbox`。`polyline`、`citycode`、`level`、`center` 这些都不保留。
+
+这一步不联网，可以反复执行。
+
+**参数说明：**
 
 | 参数 | 是否必需 | 说明 |
 |---|---|---|
-| `<infile>` | 是 | `fetch` 生成的完整 JSON，如 `amap_region_raw.json` |
-| `<outfile>` | 是 | 下载器配置输出路径，如 `..\mapdl_regions.json` |
+| `<infile>` | 是 | `fetch` 生成的完整 JSON，比如 `amap_region_raw.json` |
+| `<outfile>` | 是 | 下载器配置的输出路径，比如 `..\mapdl_regions.json` |
 
-示例：
+**示例：**
 
 ```
 rf.exe convert amap_region_raw.json ..\mapdl_regions.json
 ```
+
+---
 
 ## 退出码
 
 | 码 | 含义 |
 |---|---|
 | `0` | 成功 |
-| `1` | 运行时失败（拉取/转换出错、文件读写失败等） |
-| `2` | 参数错误（缺必需参数或用法不正确） |
+| `1` | 运行失败（拉取/转换出错、文件读写失败等） |
+| `2` | 参数错误（缺必需参数或用错命令） |
 
-> 说明：`--key` / `--throttle` 仅被 `fetch` 识别，传给 `convert` 会被忽略；两个命令均不支持同时传多个文件或通配符。
+**几个注意点：**
 
-## 输出文件字段说明
+- `--key` 和 `--throttle` 只对 `fetch` 有效，传给 `convert` 会被忽略。
+- 两个命令都**不支持**一次传多个文件，也不支持通配符。
 
-### 完整文件（`fetch` 产出）
+---
 
-每个区域节点包含以下字段（省、市、区县、街道逐层嵌套）：
+## 输出文件里都有什么
+
+### fetch 产出的完整文件
+
+每个区域节点包含这些字段（省、市、区县、街道逐层嵌套）：
 
 | 字段 | 类型 | 作用 |
 |---|---|---|
-| `name` | string | 区域名称，如 "北京市"、"怀柔区"。用于按名字定位区域 |
-| `adcode` | string | 国家标准行政区代码（6位）。区域的唯一标识，查询下级时用它作为关键字 |
-| `citycode` | string | 长途电话区号，如 "010"。仅市/区县/街道节点返回，省节点无此字段 |
-| `level` | string | 行政级别："province"(省)/"city"(市)/"district"(区县)/"street"(街道)。标识该节点的层级 |
-| `center` | object `{lng,lat}` | 区域中心点的经纬度（gcj02）。`lng` 为经度、`lat` 为纬度，用于定位与投影计算 |
-| `bbox` | object `{minlng,minlat,maxlng,maxlat}` | 区域边界矩形框（最小/最大经纬度）。由 center/polyline/子级中心点推导得出，是下载器划分瓦片范围的实际依据 |
-| `polyline` | string | 区域边界的多边形坐标串，格式 "经度,纬度;经度,纬度;..."。仅顶层省节点返回完整边界；用于校验 bbox |
-| `cities` / `districts` | array | 子级行政区列表：`cities` 下接市，`districts` 下接区县/街道。递归构成省→市→区县→街道的树 |
+| `name` | string | 区域名称，如 "北京市"、"怀柔区"。用于按名字找区域 |
+| `adcode` | string | 国家标准行政区代码（6位）。区域的唯一标识，查下级时用它当关键字 |
+| `citycode` | string | 长途电话区号，如 "010"。只有市/区县/街道节点有，省节点没有 |
+| `level` | string | 行政级别：`province`（省）/`city`（市）/`district`（区县）/`street`（街道） |
+| `center` | object `{lng,lat}` | 区域中心点经纬度（gcj02）。`lng` 是经度，`lat` 是纬度，用于定位和投影计算 |
+| `bbox` | object `{minlng,minlat,maxlng,maxlat}` | 区域边界的矩形框（最小/最大经纬度）。由 center/polyline/子级中心点推导出来，是下载器划分瓦片范围的实际依据 |
+| `polyline` | string | 区域边界的多边形坐标串，格式 `"经度,纬度;经度,纬度;..."`。只有顶层省节点有完整边界，用来校验 bbox |
+| `cities` / `districts` | array | 子级行政区列表：`cities` 下面是市，`districts` 下面是区县/街道。递归下去就是省→市→区县→街道的树 |
 
-> `bbox` 不是高德直接返回的字段，而是由上述坐标信息推导出的矩形近似；其余字段均为高德原始返回、原样保存。
+> **注意**：`bbox` 不是高德直接返回的，而是程序根据上面的坐标信息推算出来的矩形近似。其他字段都是高德原样返回、原样保存的。
 
-### 下载配置（`convert` 产出，供 `mapdl` 使用）
+### convert 产出的下载配置（给 mapdl 用）
 
-仅保留下载器需要的三个字段，结构同为省→市→区县树：
+只保留下载器需要的三个字段，结构同样是省→市→区县树：
 
 | 字段 | 类型 | 作用 |
 |---|---|---|
 | `name` | string | 区域名称，供 `--region <名称>` 按名字查找 |
 | `adcode` | string | 行政区代码，供 `--region <adcode>` 按代码查找 |
-| `bbox` | object `{minlng,minlat,maxlng,maxlat}` | 边界矩形框，下载器据此计算各级别瓦片覆盖范围 |
+| `bbox` | object `{minlng,minlat,maxlng,maxlat}` | 边界矩形框，下载器据此算各级别瓦片的覆盖范围 |
 
-## 典型流程
+---
 
-1. 运行一次 `fetch` 把完整边界数据落到本目录的 `amap_region_raw.json`。
-2. 需要时多次 `convert` 读取本地 `amap_region_raw.json`、生成/更新上层 `..\mapdl_regions.json` 下载器配置。
+## 典型使用流程
+
+1. 先跑一次 `fetch`，把完整边界数据存到当前目录的 `amap_region_raw.json`。
+2. 以后需要更新下载器配置时，反复跑 `convert`，读取本地的 `amap_region_raw.json`，生成或更新上层目录的 `..\mapdl_regions.json`。
+
+简单说就是：**联网拉一次，离线转多次**。
