@@ -79,7 +79,7 @@ mapdl.exe download \
 
 ### 2. 按省/市名称下载（读本地 regions.conf）
 
-不必手填坐标，直接用区域名。工具从 `data/regions.conf` 预置的省/市/区县边界中查找，取其矩形框（gcj02）并用于下载：
+不必手填坐标，直接用区域名。工具从 `regiondb/regions.conf` 预置的省/市/区县边界中查找，取其矩形框（gcj02）并用于下载：
 
 ```bat
 mapdl.exe download \
@@ -90,7 +90,7 @@ mapdl.exe download \
 
 - 区域名支持中文或拼音（如 `杭州` / `hangzhou`），两者等价，也支持 adcode。
 - 边界框为 gcj02，统一按 gcj02 处理。
-- 配置来自 `data/regions.conf`；若未找到该区域会直接报错并退出（返回码 2）。
+- 配置来自 `regiondb/regions.conf`；若未找到该区域会直接报错并退出（返回码 2）。
 
 ### 3. 对已下载瓦片只做合并（不联网）
 
@@ -118,7 +118,7 @@ mapdl.exe download \
 | --- | --- | --- |
 | `--minz <z> --maxz <z>` | 指定缩放级别（范围） | — |
 | `--bbox a,b,c,d` | 边界框：最小经度,最小纬度,最大经度,最大纬度（gcj02 度数） | 必填 |
-| `--region <名称>` | 区域名（省/市，支持中文名或拼音），从 `data/regions.conf` 读取精确边界框（gcj02） | 与 `--bbox` 二选一 |
+| `--region <名称>` | 区域名（省/市，支持中文名或拼音），从 `regiondb/regions.conf` 读取精确边界框（gcj02） | 与 `--bbox` 二选一 |
 | `--out <dir>` | 瓦片保存目录 | `tiles` |
 | `--proxy host:port` | HTTP 代理 | 直连 |
 | `--threads <N>` | 并发线程数 | CPU 核数 |

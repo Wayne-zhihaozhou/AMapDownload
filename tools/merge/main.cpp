@@ -1,7 +1,7 @@
 #include "regiondb.hpp"
 #include "task.hpp"
 
-static const std::string kConfigPath = "data/regions.conf";
+static const std::string kConfigPath = "regiondb/regions.conf";
 #include <iostream>
 #include <string>
 #include <vector>
@@ -99,7 +99,7 @@ static int runMerge(int argc, char** argv){
             a.haveBbox=true;
             std::cout << "[mapdl-merge] 区域边界: " << reg->name << " (" << reg->minLng << "," << reg->minLat << "~" << reg->maxLng << "," << reg->maxLat << ")\n";
         } else {
-            std::cerr << "配置中未找到区域: " << a.region << "(请提供 --bbox 或确保 data/regions.conf 包含该区域)\n"; return 2;
+            std::cerr << "配置中未找到区域: " << a.region << "(请提供 --bbox 或确保 regiondb/regions.conf 包含该区域)\n"; return 2;
         }
     }
     if (!a.haveBbox){ std::cerr << "错误: 需要 --bbox 或 --region\n"; return 2; }
