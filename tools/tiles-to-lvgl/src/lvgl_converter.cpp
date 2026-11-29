@@ -45,9 +45,9 @@ struct Task { size_t start; size_t len; int ok = 0; };
 
 static void printUsage(std::FILE *w)
 {
-    std::fprintf(w, "lvglConverter - convert PNG map tiles into LVGL binary images (.bin)\n\n");
+    std::fprintf(w, "tiles-to-lvgl - convert PNG map tiles into LVGL binary images (.bin)\n\n");
     std::fprintf(w, "Usage:\n");
-    std::fprintf(w, "  lvglConverter <inputFolder> [options]\n\n");
+    std::fprintf(w, "  tiles-to-lvgl <inputFolder> [options]\n\n");
     std::fprintf(w, "Arguments:\n");
     std::fprintf(w, "  <inputFolder>    Folder containing numbered subfolders of PNG map tiles (required).\n\n");
     std::fprintf(w, "Options:\n");

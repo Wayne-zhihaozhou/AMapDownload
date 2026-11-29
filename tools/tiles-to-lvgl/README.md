@@ -1,6 +1,6 @@
-# lvglConverter CLI 使用说明
+# tiles-to-lvgl CLI 使用说明
 
-`lvglConverter` 是一个命令行工具,把 **PNG 地图瓦片**转换成 LVGL 嵌入式显示使用的
+`tiles-to-lvgl` 是一个命令行工具,把 **PNG 地图瓦片**转换成 LVGL 嵌入式显示使用的
 二进制图像文件(`.bin`)。
 
 ---
@@ -8,7 +8,7 @@
 ## 1. 用法
 
 ```
-lvglConverter <inputFolder> [options]
+tiles-to-lvgl <inputFolder> [options]
 ```
 
 ### 参数与选项
@@ -35,11 +35,11 @@ lvglConverter <inputFolder> [options]
 
 ```bash
 # 基本转换(输出固定为 RGB565SWAP,默认覆盖已存在的 .bin)
-lvglConverter "D:\map\tiles"
+tiles-to-lvgl "D:\map\tiles"
 
 # 把 .bin 输出到指定目录,相对子文件夹结构保持不变
-lvglConverter "D:\map\tiles" --output "D:\map\lvgl_bins"
-# 等价简写: lvglConverter "D:\map\tiles" -o "D:\map\lvgl_bins"
+tiles-to-lvgl "D:\map\tiles" --output "D:\map\lvgl_bins"
+# 等价简写: tiles-to-lvgl "D:\map\tiles" -o "D:\map\lvgl_bins"
 ```
 
 ---

@@ -2,7 +2,7 @@ SHELL := /bin/sh
 
 CXX ?= g++
 
-TARGET = build/rf.exe
+TARGET = build/tile-region-fetch.exe
 
 SOURCES = src/amap.cpp src/http.cpp src/json.cpp src/rf_main.cpp
 OBJECTS = build/amap.obj build/http.obj build/json.obj build/rf_main.obj

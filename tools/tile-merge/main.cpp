@@ -31,7 +31,7 @@ static void printUsage(){
     std::cout <<
     "地图瓦片合并整图工具 (C++ CLI)\n\n"
     "用法:\n"
-    "  mapdl-merge.exe [options]\n\n"
+    "  tile-merge.exe [options]\n\n"
     "选项:\n"
     "  --in <dir>               已下载瓦片目录（含 z/x/y.png），默认 ./tiles\n"
     "  --out <dir>              合并整图输出目录，默认 <in>/tile-merge\n"
@@ -90,14 +90,14 @@ static int runMerge(int argc, char** argv){
     cfg.inPath = a.in + "/";
     cfg.mergeOutDir = a.out.empty() ? (a.in + "/tile-merge/") : (a.out + "/");
     cfg.threads = a.threads;
-    cfg.log = [](const std::string& s){ std::cout << "[mapdl-merge] " << s << "\n"; std::cout.flush(); };
+    cfg.log = [](const std::string& s){ std::cout << "[tile-merge] " << s << "\n"; std::cout.flush(); };
 
     if (!a.haveBbox && !a.region.empty()){
         const regiondb::Region* reg = regiondb::find(a.region);
         if (reg){
             a.bbox[0]=reg->minLng; a.bbox[1]=reg->minLat; a.bbox[2]=reg->maxLng; a.bbox[3]=reg->maxLat;
             a.haveBbox=true;
-            std::cout << "[mapdl-merge] 区域边界: " << reg->name << " (" << reg->minLng << "," << reg->minLat << "~" << reg->maxLng << "," << reg->maxLat << ")\n";
+            std::cout << "[tile-merge] 区域边界: " << reg->name << " (" << reg->minLng << "," << reg->minLat << "~" << reg->maxLng << "," << reg->maxLat << ")\n";
         } else {
             std::cerr << "配置中未找到区域: " << a.region << "(请提供 --bbox 或确保 mapdl_regions.json 包含该区域)\n"; return 2;
         }
@@ -113,12 +113,12 @@ static int runMerge(int argc, char** argv){
     long errorsTotal=0;
     for (int z=a.minz;z<=a.maxz;++z){
         LayerInst inst = task::calcLayerInst(z, polys, cfg);
-        if (inst.realCount==0){ std::cout << "[mapdl-merge] 第"<<z<<"级在区域内无瓦片，跳过\n"; continue; }
+        if (inst.realCount==0){ std::cout << "[tile-merge] 第"<<z<<"级在区域内无瓦片，跳过\n"; continue; }
         errorsTotal += inst.realCount;
         std::string path = task::mergeLayer(inst, cfg);
         (void)path;
     }
-    std::cout << "[mapdl-merge] 合并完成：共处理 " << errorsTotal << " 片\n";
+    std::cout << "[tile-merge] 合并完成：共处理 " << errorsTotal << " 片\n";
     return 0;
 }
 

@@ -2,7 +2,7 @@ SHELL := /bin/sh
 
 CXX ?= g++
 
-TARGET = build/mapdl-merge.exe
+TARGET = build/tile-merge.exe
 
 SHARED_SRC = ../../src/geo.cpp ../../src/http.cpp ../../src/img.cpp ../../src/json.cpp ../../src/merge.cpp ../../src/regiondb.cpp ../../src/task.cpp ../../src/url.cpp
 OBJECTS = build/geo.obj build/http.obj build/img.obj build/json.obj build/merge.obj build/regiondb.obj build/task.obj build/url.obj build/main-merge.obj

@@ -1,6 +1,6 @@
 CXX ?= g++
 CC ?= gcc
-TARGET := bin/Release/lvglConverter.exe
+TARGET := bin/Release/tiles-to-lvgl.exe
 SRCDIR := src
 BUILDDIR := .build
 

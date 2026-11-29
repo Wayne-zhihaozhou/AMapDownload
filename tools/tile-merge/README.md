@@ -7,7 +7,7 @@
 工具本身即合并功能，无需子命令前缀，直接带选项调用：
 
 ```
-mapdl-merge.exe [options]
+tile-merge.exe [options]
 ```
 
 ### 选项
@@ -28,10 +28,10 @@ mapdl-merge.exe [options]
 
 ```bash
 # 用区域名（北京），合并 12~14 级，输出到 tiles/beijing/tile-merge/
-mapdl-merge.exe --in tiles/beijing --region 北京市 --minz 12 --maxz 14
+tile-merge.exe --in tiles/beijing --region 北京市 --minz 12 --maxz 14
 
 # 显式指定边界框，并自定义输出目录
-mapdl-merge.exe --in ./tiles --out ./merged \
+tile-merge.exe --in ./tiles --out ./merged \
     --bbox 115.84,39.43,117.12,41.05 --minz 12 --maxz 14
 ```
 
@@ -44,5 +44,5 @@ mapdl-merge.exe --in ./tiles --out ./merged \
 ## 与下载器的关系
 
 - 下载器 `mapdl.exe`（顶层 Makefile）：负责下载瓦片。
-- 本工具 `mapdl-merge.exe`：只读已有瓦片、只做合并，不联网、不下载。适合瓦片已下好、想重新合成整图的场景。
+- 本工具 `tile-merge.exe`：只读已有瓦片、只做合并，不联网、不下载。适合瓦片已下好、想重新合成整图的场景。
 

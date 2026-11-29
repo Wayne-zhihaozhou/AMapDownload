@@ -29,9 +29,9 @@
 ## 命令一览
 
 ```
-rf.exe help [-h | --help]
-rf.exe fetch <outfile> --key <KEY> [--throttle <sec>]
-rf.exe convert <infile> <outfile>
+tile-region-fetch.exe help [-h | --help]
+tile-region-fetch.exe fetch <outfile> --key <KEY> [--throttle <sec>]
+tile-region-fetch.exe convert <infile> <outfile>
 ```
 
 一共就三个命令：`help`、`fetch`、`convert`。
@@ -69,7 +69,7 @@ rf.exe convert <infile> <outfile>
 **示例：**
 
 ```
-rf.exe fetch amap_region_raw.json --key <YOUR_KEY> --throttle 0.2
+tile-region-fetch.exe fetch amap_region_raw.json --key <YOUR_KEY> --throttle 0.2
 ```
 
 ---
@@ -92,7 +92,7 @@ rf.exe fetch amap_region_raw.json --key <YOUR_KEY> --throttle 0.2
 **示例：**
 
 ```
-rf.exe convert amap_region_raw.json ..\mapdl_regions.json
+tile-region-fetch.exe convert amap_region_raw.json ..\mapdl_regions.json
 ```
 
 ---
