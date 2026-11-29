@@ -29,6 +29,8 @@ rf.exe convert <infile> <regions.conf>
 rf.exe help
 ```
 
+> 下列示例路径均相对于 rf 项目目录(`tools/regionfetch/`)。完整文件 `region_full.json` 由 `fetch` 在本目录生成;`convert` 读取本地该文件,把下载器配置输出到上层的 `..\data\regions.conf`(供 `mapdl` 使用)。
+
 ### fetch
 
 从高德 `districts` 接口逐层拉取省、市、区县边界,完整保存为 JSON(含每个区域的名称 `name`、行政区代码 `adcode`、区号 `citycode`、级别 `level`、中心点 `center`、矩形框 `bbox` 与多边形坐标 `polyline`)。网络请求较重,建议只运行一次。
@@ -39,7 +41,7 @@ rf.exe help
 示例:
 
 ```
-rf.exe fetch data\region_full.json --key <YOUR_KEY> --throttle 0.2
+rf.exe fetch region_full.json --key <YOUR_KEY> --throttle 0.2
 ```
 
 ### convert
@@ -49,7 +51,7 @@ rf.exe fetch data\region_full.json --key <YOUR_KEY> --throttle 0.2
 示例:
 
 ```
-rf.exe convert data\region_full.json data\regions.conf
+rf.exe convert region_full.json ..\data\regions.conf
 ```
 
 ## 输出文件字段说明
@@ -83,5 +85,5 @@ rf.exe convert data\region_full.json data\regions.conf
 
 ## 典型流程
 
-1. 运行一次 `fetch` 把完整边界数据落到磁盘文件。
-2. 需要时多次 `convert` 生成/更新下载器配置 `data/regions.conf`。
+1. 运行一次 `fetch` 把完整边界数据落到本目录的 `region_full.json`。
+2. 需要时多次 `convert` 读取本地 `region_full.json`、生成/更新上层 `..\data\regions.conf` 下载器配置。
