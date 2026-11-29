@@ -50,12 +50,6 @@
 
 ---
 
-## 💡 团队落地建议（核心细则）
-
-1. **消除歧义**：表中最关键的约定是 **类成员变量加尾下划线 (`size_`)** 以及 **常量使用 `snake_case` 且不加任何前缀 (`max_size`)**。这能解决 C++ 开发中 90% 的命名冲突问题。
-2. **不要混用**：如果选择了 Core Guidelines，就彻底放弃 `kMaxSize`（Google 风格）和 `m_maxSize`（匈牙利/微软风格）。
-3. **CI 自动化强制**：使用 `clang-tidy` 的 `readability-identifier-naming` 检查，并在 `.clang-tidy` 文件中写好配置。文档写得再好，不如代码提交时自动报错有效。
-
 ### `.clang-tidy` 配置示例（直接复制使用）
 ```yaml
 Checks: '-*,readability-identifier-naming'
