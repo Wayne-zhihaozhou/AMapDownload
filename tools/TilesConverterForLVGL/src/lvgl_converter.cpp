@@ -34,11 +34,9 @@ namespace fs = std::filesystem;
 struct Options {
     std::string folderPath;
     std::string outputPath;
-    bool        ignoreExisting = false;
     bool        showHelp     = false;
 };
 
-static const uintmax_t EXPECTED_BIN_SIZE = 131076ULL;   // 256x256x2 + 4 (original hard-coded check)
 static const int       MAX_WORKERS       = 16;
 
 struct Task { size_t start; size_t len; int ok = 0; };
@@ -56,7 +54,6 @@ static void printUsage(std::FILE *w)
     std::fprintf(w, "  --output <dir>   Write .bin files under this directory instead of next to\n");
     std::fprintf(w, "                   the source PNGs (relative folder structure is preserved).\n");
     std::fprintf(w, "                   -o is a short form of --output.\n");
-    std::fprintf(w, "  --ignore-existing   Skip tiles whose .bin already exists with the expected size.\n");
     std::fprintf(w, "  -h, --help       Show this help and exit.\n\n");
     std::fprintf(w, "Exit codes: 0 = all converted, 1 = some errors, 2 = usage/argument error.\n");
 }
@@ -72,8 +69,6 @@ static Options parseArgs(int argc, char **argv)
         } else if (a == "--output" || a == "-o") {
             if (i + 1 >= argc) throw std::runtime_error(std::string(a) + " requires a value.");
             o.outputPath = argv[++i];
-        } else if (a == "--ignore-existing") {
-            o.ignoreExisting = true;
         } else if (!a.empty() && a[0] == '-') {
             /* Accept both single and double dash forms for friendliness. */
             std::string inner = a.substr(1);
@@ -148,14 +143,6 @@ static bool convertOne(const std::string &inPath, const Options &opt)
         outPath = fs::path(opt.outputPath) / rel.replace_extension(".bin");
     } else {
         outPath = p.parent_path() / (p.filename().stem().string() + ".bin");
-    }
-
-    /* Faithful to the original: only skip when ignore-existing is set AND the
-     * output exists AND its size equals the hard-coded expected length. */
-    if (opt.ignoreExisting) {
-        std::error_code ec;
-        uintmax_t sz = fs::file_size(outPath, ec);
-        if (!ec && sz == EXPECTED_BIN_SIZE) return true;
     }
 
     int w = 0, h = 0;
@@ -275,7 +262,6 @@ int main(int argc, char **argv)
     if (!opt.outputPath.empty())
         std::printf("  Output dir  : %s\n", opt.outputPath.c_str());
     std::printf("  Format      : RGB565SWAP\n");
-    std::printf("  Ignore exist: %s\n", opt.ignoreExisting ? "yes" : "no");
     std::printf("  Tiles found : %zu\n\n", files.size());
 
     int ok = convertTiles(files, opt);

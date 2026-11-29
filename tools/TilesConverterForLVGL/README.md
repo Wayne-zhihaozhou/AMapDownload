@@ -17,7 +17,6 @@ lvglConverter <inputFolder> [options]
 | --- | --- |
 | `<inputFolder>` | **必填**。包含「编号子文件夹」的根目录,里面存放 PNG 地图瓦片。 |
 | `--output <dir>` | 把生成的 `.bin` 写入指定目录(而非源 PNG 同目录),**相对子文件夹结构保持不变**。`-o` 是其简写。 |
-| `--ignore-existing` | 若某瓦片的 `.bin` 已存在且大小为规定长度(131076 字节),则跳过不重写。 |
 | `-h`, `--help` | 打印帮助并退出。 |
 
 ---
@@ -37,18 +36,12 @@ lvglConverter <inputFolder> [options]
 ## 4. 示例
 
 ```bash
-# 基本转换(输出固定为 RGB565SWAP)
+# 基本转换(输出固定为 RGB565SWAP,默认覆盖已存在的 .bin)
 lvglConverter "D:\map\tiles"
-
-# 跳过已生成且大小正确的 .bin(增量/断点续跑)
-lvglConverter "D:\map\tiles" --ignore-existing
 
 # 把 .bin 输出到指定目录,相对子文件夹结构保持不变
 lvglConverter "D:\map\tiles" --output "D:\map\lvgl_bins"
 # 等价简写: lvglConverter "D:\map\tiles" -o "D:\map\lvgl_bins"
-
-# 组合用法:跳过已生成瓦片 + 输出到指定目录
-lvglConverter "D:\map\tiles" --ignore-existing --output "D:\map\lvgl_bins"
 ```
 
 ---
