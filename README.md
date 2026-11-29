@@ -27,9 +27,9 @@ amap-download.exe download \
   --out tiles\hangzhou
 ```
 
-### 2. 按省/市名称下载（读 `mapdl_regions.json`）
+### 2. 按省/市名称下载（读 `amap-region-simplified.json`）
 
-不必手填坐标，直接用区域名。工具从 `mapdl_regions.json` 预置的边界中查找矩形框（gcj02）并用于下载：
+不必手填坐标，直接用区域名。工具从 `amap-region-simplified.json` 预置的边界中查找矩形框（gcj02）并用于下载：
 
 ```bat
 amap-download.exe download \
@@ -40,7 +40,7 @@ amap-download.exe download \
 
 - 区域名支持中文或拼音（`杭州` / `hangzhou`），等价，也支持 adcode。
 - 边界框为 gcj02，统一按 gcj02 处理。
-- 配置来自 `mapdl_regions.json`；未找到该区域会直接报错并退出（返回码 2）。
+- 配置来自 `amap-region-simplified.json`；未找到该区域会直接报错并退出（返回码 2）。
 
 ---
 
@@ -52,7 +52,7 @@ amap-download.exe download \
 | --- | --- | --- |
 | `--minz <z> --maxz <z>` | 指定缩放级别（范围） | — |
 | `--bbox a,b,c,d` | 边界框：最小经度,最小纬度,最大经度,最大纬度（gcj02 度数） | 必填 |
-| `--region <名称>` | 区域名（省/市，支持中文名或拼音），从 `mapdl_regions.json` 读取精确边界框（gcj02） | 与 `--bbox` 二选一 |
+| `--region <名称>` | 区域名（省/市，支持中文名或拼音），从 `amap-region-simplified.json` 读取精确边界框（gcj02） | 与 `--bbox` 二选一 |
 | `--out <dir>` | 瓦片保存目录 | `tiles` |
 | `--proxy host:port` | HTTP 代理 | 直连 |
 | `--threads <N>` | 并发线程数 | 自动（CPU核数×4，限制在 16~96） |
@@ -73,7 +73,7 @@ amap-download.exe download \
 
 `tools/` 下是三个独立的辅助命令行工具，各自独立编译、互不依赖：
 
-1. `tile-region-fetch` — 从高德接口拉取全国省/市/区县行政边界，离线转换成下载器用的 `mapdl_regions.json`。
+1. `tile-region-fetch` — 从高德接口拉取全国省/市/区县行政边界，离线转换成下载器用的 `amap-region-simplified.json`。
 2. `tile-merge` — 把已下载好的瓦片按缩放级别合并成完整的 PNG 整图，只读已有瓦片、不联网。
 3. `tiles-to-lvgl` — 把 PNG 地图瓦片转换成 LVGL 嵌入式显示使用的二进制图像文件（`.bin`）。
 

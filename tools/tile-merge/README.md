@@ -18,7 +18,7 @@ tile-merge.exe [options]
 | `--out <dir>` | 合并整图输出目录，默认 `<in>/tile-merge` |
 | `--minz <z>` `--maxz <z>` | 要合并的缩放级别范围（必需） |
 | `--bbox a,b,c,d` | 边界框：最小经度,最小纬度,最大经度,最大纬度（gcj02 度数） |
-| `--region <name>` | 区域名（省/市/区县，支持中文名或 adcode），读取 `mapdl_regions.json` |
+| `--region <name>` | 区域名（省/市/区县，支持中文名或 adcode），读取 `amap-region-simplified.json` |
 | `--threads <N>` | 并发线程数（默认 CPU 核数） |
 | `-h`, `--help` | 显示帮助 |
 

@@ -7,7 +7,7 @@
 整个使用流程分两步：
 
 1. **联网拉取一次**：从高德接口把所有省、市、区县的边界数据完整下载下来，存成一个 JSON 文件。
-2. **离线转换多次**：把上一步的文件转换成下载器 `mapdl` 能用的 `mapdl_regions.json`。这一步不需要联网，可以反复执行。
+2. **离线转换多次**：把上一步的文件转换成下载器 `mapdl` 能用的 `amap-region-simplified.json`。这一步不需要联网，可以反复执行。
 
 ---
 
@@ -62,21 +62,21 @@ tile-region-fetch.exe convert <infile> <outfile>
 
 | 参数 | 是否必需 | 说明 |
 |---|---|---|
-| `<outfile>` | 是（位置参数） | 输出的完整 JSON 文件路径，比如 `amap_region_raw.json` |
+| `<outfile>` | 是（位置参数） | 输出的完整 JSON 文件路径，比如 `amap-region-raw.json` |
 | `--key <KEY>` | 是 | 高德 **Web服务** 类型的 API Key（JS 密钥不行） |
 | `--throttle <sec>` | 否 | 每次请求之间等几秒，默认 `0`（不等待） |
 
 **示例：**
 
 ```
-tile-region-fetch.exe fetch amap_region_raw.json --key <YOUR_KEY> --throttle 0.2
+tile-region-fetch.exe fetch amap-region-raw.json --key <YOUR_KEY> --throttle 0.2
 ```
 
 ---
 
 ## convert：离线转换成下载器配置
 
-读取 `fetch` 生成的那个完整文件，只提取省/市/区县的矩形框，生成 `mapdl` 的 `regiondb::load` 能用的 `mapdl_regions.json`。
+读取 `fetch` 生成的那个完整文件，只提取省/市/区县的矩形框，生成 `mapdl` 的 `regiondb::load` 能用的 `amap-region-simplified.json`。
 
 输出文件**只保留三个字段**：`name`、`adcode`、`bbox`。`polyline`、`citycode`、`level`、`center` 这些都不保留。
 
@@ -86,13 +86,13 @@ tile-region-fetch.exe fetch amap_region_raw.json --key <YOUR_KEY> --throttle 0.2
 
 | 参数 | 是否必需 | 说明 |
 |---|---|---|
-| `<infile>` | 是 | `fetch` 生成的完整 JSON，比如 `amap_region_raw.json` |
-| `<outfile>` | 是 | 下载器配置的输出路径，比如 `..\mapdl_regions.json` |
+| `<infile>` | 是 | `fetch` 生成的完整 JSON，比如 `amap-region-raw.json` |
+| `<outfile>` | 是 | 下载器配置的输出路径，比如 `..\amap-region-simplified.json` |
 
 **示例：**
 
 ```
-tile-region-fetch.exe convert amap_region_raw.json ..\mapdl_regions.json
+tile-region-fetch.exe convert amap-region-raw.json ..\amap-region-simplified.json
 ```
 
 ---
@@ -145,7 +145,7 @@ tile-region-fetch.exe convert amap_region_raw.json ..\mapdl_regions.json
 
 ## 典型使用流程
 
-1. 先跑一次 `fetch`，把完整边界数据存到当前目录的 `amap_region_raw.json`。
-2. 以后需要更新下载器配置时，反复跑 `convert`，读取本地的 `amap_region_raw.json`，生成或更新上层目录的 `..\mapdl_regions.json`。
+1. 先跑一次 `fetch`，把完整边界数据存到当前目录的 `amap-region-raw.json`。
+2. 以后需要更新下载器配置时，反复跑 `convert`，读取本地的 `amap-region-raw.json`，生成或更新上层目录的 `..\amap-region-simplified.json`。
 
 简单说就是：**联网拉一次，离线转多次**。
