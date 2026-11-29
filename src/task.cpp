@@ -66,8 +66,12 @@ static bool saveTileBytes(const std::vector<uint8_t>& data, const std::string& p
     return n == data.size();
 }
 
+static std::string tileBaseOf(const DownloadConfig& cfg){
+    return !cfg.inPath.empty() ? cfg.inPath : cfg.savePath;
+}
+
 static std::string tilePath(const DownloadConfig& cfg, const std::string& style, int z, long x, long y){
-    return cfg.savePath + url::getFilePathNameNoSuffix(style, z, x, y) + "." + url::getImageFileSuffix(cfg.imgType, cfg.oriImgType);
+    return tileBaseOf(cfg) + url::getFilePathNameNoSuffix(style, z, x, y) + "." + url::getImageFileSuffix(cfg.imgType, cfg.oriImgType);
 }
 
 TaskBlockDivide blockDivide(long xStart, long xEnd, long yStart, long yEnd, double d){
@@ -274,7 +278,7 @@ std::string mergeLayer(const LayerInst& inst, const DownloadConfig& cfg){
     std::vector<std::thread> pool;
     for (int i = 0; i < threads; ++i) pool.emplace_back(worker);
     for (auto& t : pool) t.join();
-    std::string outDir = cfg.savePath + "tile-merge" + "/";
+    std::string outDir = cfg.mergeOutDir.empty() ? (tileBaseOf(cfg) + "tile-merge" + "/") : cfg.mergeOutDir;
     std::string name = "z=" + std::to_string(inst.z);
     std::string path = mat.output(outDir, name, cfg.mergeFormat);
     mat.destroy();

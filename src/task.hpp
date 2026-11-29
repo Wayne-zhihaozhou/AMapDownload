@@ -33,6 +33,8 @@ struct DownloadConfig {
     int imgType = 1;
     std::string oriImgType = "png";
     std::string savePath = "";
+    std::string inPath = "";
+    std::string mergeOutDir = "";
     bool isCoverExists = false;
     bool isMergeTile = false;
     std::string mergeFormat = "png";
