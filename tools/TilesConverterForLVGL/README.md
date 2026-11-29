@@ -22,7 +22,7 @@ lvglConverter <inputFolder> [options]
 
 ---
 
-## 5. 退出码
+## 3. 退出码
 
 | 退出码 | 含义 |
 | --- | --- |
@@ -34,7 +34,7 @@ lvglConverter <inputFolder> [options]
 
 ---
 
-## 6. 示例
+## 4. 示例
 
 ```bash
 # 基本转换(输出固定为 RGB565SWAP)
