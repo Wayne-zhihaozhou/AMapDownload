@@ -27,40 +27,57 @@ jobs:
         run: |
           make clean
           make
-          ls -l build/amap-download.exe
 
-      - name: Upload artifact
+      - name: Build tile-merge
+        shell: bash
+        run: |
+          make -C tools/tile-merge clean
+          make -C tools/tile-merge
+
+      - name: Build tile-region-fetch
+        shell: bash
+        run: |
+          make -C tools/tile-region-fetch clean
+          make -C tools/tile-region-fetch
+
+      - name: Build tiles-to-lvgl
+        shell: bash
+        run: |
+          make -C tools/tiles-to-lvgl clean
+          make -C tools/tiles-to-lvgl
+
+      - name: Stage binaries
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp build/amap-download.exe dist/
+          cp tools/tile-merge/build/tile-merge.exe dist/
+          cp tools/tile-region-fetch/build/tile-region-fetch.exe dist/
+          cp tools/tiles-to-lvgl/bin/Release/tiles-to-lvgl.exe dist/
+          ls -l dist/
+
+      - name: Upload binaries
         uses: actions/upload-artifact@v4
         with:
-          name: amap-download
-          path: build/amap-download.exe
+          name: binaries
+          path: dist/*.exe
           if-no-files-found: error
 
   release:
     name: Create GitHub Release
     needs: build-windows
     runs-on: windows-latest
-    if: success()
+    if: success() && github.event_name == 'push'
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up MSYS2
-        uses: msys2/setup-msys2@v2
+      - name: Download binaries
+        uses: actions/download-artifact@v4
         with:
-          msystem: mingw64
-          install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-make
+          name: binaries
+          path: binaries
 
-      - name: Build amap-download
-        shell: bash
-        run: |
-          make clean
-          make
-
-      - name: Create Release and upload asset
+      - name: Create Release and upload assets
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -73,10 +90,21 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             -d "{\"tag_name\":\"${TAG}\",\"name\":\"Build ${TAG}\",\"draft\":false,\"prerelease\":false}")
-          RELEASE_ID=$(printf '%s' "$RESP" | grep -o '"id":[0-9]*' | head -n1 | cut -d: -f2)
+          RELEASE_ID=$(printf '%s' "$RESP" | grep -oE '"id"[[:space:]]*:[[:space:]]*[0-9]+' | head -n1 | sed -E 's/.*: *([0-9]+)/\1/')
           [ -n "${RELEASE_ID:-}" ] || { echo "failed to create release"; echo "$RESP"; exit 1; }
-          curl -fsSL -X POST "https://api.github.com/repos/${GH_REPO}/releases/${RELEASE_ID}/assets?name=amap-download.exe" \
-            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            -H "Content-Type: application/octet-stream" \
-            --data-binary "@build/amap-download.exe"
-          echo "created release ${TAG} (id ${RELEASE_ID}) with asset amap-download.exe"
+          ASSETS=(
+            "amap-download.exe:binaries/amap-download.exe"
+            "tile-merge.exe:binaries/tile-merge.exe"
+            "tile-region-fetch.exe:binaries/tile-region-fetch.exe"
+            "tiles-to-lvgl.exe:binaries/tiles-to-lvgl.exe"
+          )
+          for entry in "${ASSETS[@]}"; do
+            name="${entry%%:*}"
+            path="${entry##*:}"
+            curl -fsSL -X POST "https://api.github.com/repos/${GH_REPO}/releases/${RELEASE_ID}/assets?name=${name}" \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@${path}"
+            echo "uploaded ${name} from ${path}"
+          done
+          echo "created release ${TAG} (id ${RELEASE_ID}) with 4 assets"
