@@ -1,6 +1,6 @@
 # 高德区域信息获取工具 (rf)
 
-独立的高德行政区边界获取 CLI,与地图瓦片下载器 `mapdl` 分离。用于先一次性从高德拉取全部省/市/区县边界并完整保存到磁盘,再离线把该文件转换成下载器可使用的 `regions.conf`。
+独立的高德行政区边界获取 CLI,与地图瓦片下载器 `mapdl` 分离。用于先一次性从高德拉取全部省/市/区县边界并完整保存到磁盘,再离线把该文件转换成下载器可使用的 `mapdl_regions.conf`。
 
 ## 如何获取 API Key
 
@@ -25,11 +25,11 @@ make
 
 ```
 rf.exe fetch <outfile> --key <KEY> [--throttle <sec>]
-rf.exe convert <infile> <regions.conf>
+rf.exe convert <infile> <mapdl_regions.conf>
 rf.exe help
 ```
 
-> 下列示例路径均相对于 rf 项目目录(`tools/regionfetch/`)。完整文件 `region_full.json` 由 `fetch` 在本目录生成;`convert` 读取本地该文件,把下载器配置输出到上层的 `..\data\regions.conf`(供 `mapdl` 使用)。
+> 下列示例路径均相对于 rf 项目目录(`tools/regionfetch/`)。完整文件 `amap_region_raw.json` 由 `fetch` 在本目录生成;`convert` 读取本地该文件,把下载器配置输出到上层的 `..\mapdl_regions.conf`(供 `mapdl` 使用)。
 
 ### fetch
 
@@ -41,17 +41,17 @@ rf.exe help
 示例:
 
 ```
-rf.exe fetch region_full.json --key <YOUR_KEY> --throttle 0.2
+rf.exe fetch amap_region_raw.json --key <YOUR_KEY> --throttle 0.2
 ```
 
 ### convert
 
-读取 fetch 生成的完整文件,提取省/市/区县的矩形框,生成 `mapdl` 的 `regiondb::load` 可消费的 `regions.conf`(仅保留 name/adcode/bbox,不含 polyline/citycode/level/center)。可脱离网络反复执行。
+读取 fetch 生成的完整文件,提取省/市/区县的矩形框,生成 `mapdl` 的 `regiondb::load` 可消费的 `mapdl_regions.conf`(仅保留 name/adcode/bbox,不含 polyline/citycode/level/center)。可脱离网络反复执行。
 
 示例:
 
 ```
-rf.exe convert region_full.json ..\data\regions.conf
+rf.exe convert amap_region_raw.json ..\mapdl_regions.conf
 ```
 
 ## 输出文件字段说明
@@ -85,5 +85,5 @@ rf.exe convert region_full.json ..\data\regions.conf
 
 ## 典型流程
 
-1. 运行一次 `fetch` 把完整边界数据落到本目录的 `region_full.json`。
-2. 需要时多次 `convert` 读取本地 `region_full.json`、生成/更新上层 `..\data\regions.conf` 下载器配置。
+1. 运行一次 `fetch` 把完整边界数据落到本目录的 `amap_region_raw.json`。
+2. 需要时多次 `convert` 读取本地 `amap_region_raw.json`、生成/更新上层 `..\mapdl_regions.conf` 下载器配置。

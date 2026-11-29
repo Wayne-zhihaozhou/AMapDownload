@@ -164,15 +164,15 @@ static void printUsage(){
     "高德区域信息获取工具 (C++ CLI)\n\n"
     "用法:\n"
     "  rf.exe fetch <outfile> --key <KEY> [--throttle <sec>]\n"
-    "  rf.exe convert <infile> <regions.conf>\n"
+    "  rf.exe convert <infile> <mapdl_regions.conf>\n"
     "  rf.exe help\n\n"
     "fetch 选项:\n"
     "  fetch <outfile>              从高德拉取全部省/市/区县边界,完整保存(含多边形坐标)到JSON文件\n"
     "  --key <KEY>                  高德 Web服务 API Key(必需)\n"
     "  --throttle <sec>             每次请求间隔秒数(默认0,即不延迟)\n\n"
     "convert 选项:\n"
-    "  convert <infile> <regions.conf>   读取 fetch 生成的完整文件,提取省/市/区县矩形框,\n"
-    "                                    生成下载CLI(mapdl)可使用的 regions.conf 配置文件\n";
+    "  convert <infile> <mapdl_regions.conf>   读取 fetch 生成的完整文件,提取省/市/区县矩形框,\n"
+    "                                    生成下载CLI(mapdl)可使用的 mapdl_regions.conf 配置文件\n";
 }
 
 static bool doFetch(const std::string& outPath, const std::string& key, double throttleSec){
@@ -284,7 +284,7 @@ static bool doConvert(const std::string& inPath, const std::string& outPath){
     out << outRoot.toJson(2);
     out << "\n";
     out.close();
-    std::cout << "[rf] 已生成 regions.conf: " << provCount << " 省, " << cityCount << " 市, " << distCount << " 区县\n";
+    std::cout << "[rf] 已生成 mapdl_regions.conf: " << provCount << " 省, " << cityCount << " 市, " << distCount << " 区县\n";
     return true;
 }
 
@@ -312,7 +312,7 @@ int main(int argc, char** argv){
     if (first == "convert"){
         std::string inPath = (argc >= 3) ? ansiToUtf8(argv[2]) : "";
         std::string outPath = (argc >= 4) ? ansiToUtf8(argv[3]) : "";
-        if (inPath.empty() || outPath.empty()){ std::cerr << "用法: rf.exe convert <infile> <regions.conf>\n"; return 2; }
+        if (inPath.empty() || outPath.empty()){ std::cerr << "用法: rf.exe convert <infile> <mapdl_regions.conf>\n"; return 2; }
         bool ok = doConvert(inPath, outPath);
         return ok ? 0 : 1;
     }

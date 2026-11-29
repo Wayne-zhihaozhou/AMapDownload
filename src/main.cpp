@@ -1,7 +1,7 @@
 #include "regiondb.hpp"
 #include "task.hpp"
 
-static const std::string kConfigPath = "regiondb/regions.conf";
+static const std::string kConfigPath = "mapdl_regions.conf";
 #include <iostream>
 #include <string>
 #include <vector>
@@ -36,7 +36,7 @@ static void printUsage(){
     "download 选项:\n"
     "  --minz <z> --maxz <z>    指定缩放级别\n"
     "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(gcj02度数)\n"
-    "  --region <name>            区域名(省/市/区县,支持中文名或adcode),读 regions.conf\n"
+    "  --region <name>            区域名(省/市/区县,支持中文名或adcode),读 mapdl_regions.conf\n"
     "  --out <dir>              瓦片保存目录，默认 ./tiles\n"
     "  --proxy host:port        HTTP代理(默认直连，需要时填写 host:port)\n"
     "  --threads <N>            并发线程数(默认CPU核数)\n"
@@ -107,7 +107,7 @@ static bool resolveRegion(Args& a){
         std::cout << "[mapdl] 区域边界: " << reg->name << " (" << reg->minLng << "," << reg->minLat << "~" << reg->maxLng << "," << reg->maxLat << ")\n";
         return true;
     }
-    std::cerr << "配置中未找到区域: " << a.region << "(请提供 --bbox 或确保 regiondb/regions.conf 包含该区域)\n";
+    std::cerr << "配置中未找到区域: " << a.region << "(请提供 --bbox 或确保 mapdl_regions.conf 包含该区域)\n";
     return false;
 }
 
