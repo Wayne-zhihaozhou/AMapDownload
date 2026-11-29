@@ -38,6 +38,7 @@ static std::string polyToString(const std::vector<std::pair<double, double>>& pt
 struct CNode {
     std::string name;
     std::string adcode;
+    std::string center;
     BBox bbox{};
     std::string polyStr;
     std::vector<CNode> children;
@@ -70,6 +71,7 @@ static CNode buildProvince(const DistrictNode& prov, const std::string& key){
     p.name = prov.name;
     p.adcode = prov.adcode;
     DistrictNode pt = amap::fetchDistrictTree(prov.adcode, key, 1, 6);
+    p.center = pt.center;
     p.bbox = boxOfPoints(pt.poly);
     p.polyStr = polyToString(pt.poly);
     for (const auto& city : pt.children){
@@ -77,12 +79,14 @@ static CNode buildProvince(const DistrictNode& prov, const std::string& key){
         c.name = city.name;
         c.adcode = city.adcode;
         DistrictNode ct = amap::fetchDistrictTree(city.adcode, key, 2, 6);
+        c.center = ct.center;
         c.bbox = boxOfPoints(ct.poly);
         c.polyStr = polyToString(ct.poly);
         for (const auto& d : ct.children){
             CNode od;
             od.name = d.name;
             od.adcode = d.adcode;
+            od.center = d.center;
             std::vector<std::pair<double, double>> spts{{d.lng, d.lat}};
             for (const auto& ch : d.children) spts.emplace_back(ch.lng, ch.lat);
             od.bbox = boxOfPoints(spts);
@@ -94,10 +98,24 @@ static CNode buildProvince(const DistrictNode& prov, const std::string& key){
     return p;
 }
 
+static JsonValue centerToJson(const std::string& c){
+    JsonValue v;
+    v.type = JsonValue::Type::Obj;
+    double lng = 0, lat = 0;
+    size_t comma = c.find(',');
+    if (comma != std::string::npos){
+        try { lng = std::stod(c.substr(0, comma)); lat = std::stod(c.substr(comma + 1)); } catch (...) {}
+    }
+    v.obj["lng"] = numVal(lng);
+    v.obj["lat"] = numVal(lat);
+    return v;
+}
+
 static void nodeToJson(const CNode& n, JsonValue& v){
     v.type = JsonValue::Type::Obj;
     v.obj["name"] = strVal(n.name);
     v.obj["adcode"] = strVal(n.adcode);
+    if (!n.center.empty()) v.obj["center"] = centerToJson(n.center);
     v.obj["bbox"] = bboxToJson(n.bbox);
     v.obj["polyline"] = strVal(n.polyStr);
 }

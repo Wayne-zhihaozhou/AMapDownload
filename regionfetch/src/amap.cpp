@@ -113,7 +113,8 @@ DistrictNode jsonToNode(const JsonValue& v) {
     if (adcode && adcode->isStr()) n.adcode = adcode->asStr();
     const JsonValue* center = v.member("center");
     if (center && center->isStr()) {
-        std::string c = center->asStr();
+        n.center = center->asStr();
+        std::string c = n.center;
         size_t comma = c.find(',');
         if (comma != std::string::npos) {
             try {

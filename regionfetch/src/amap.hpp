@@ -19,6 +19,7 @@ struct AmapResult {
 struct DistrictNode {
     std::string name;
     std::string adcode;
+    std::string center;
     double lng = 0, lat = 0;
     std::vector<DistrictNode> children;
     std::vector<std::pair<double, double>> poly;
