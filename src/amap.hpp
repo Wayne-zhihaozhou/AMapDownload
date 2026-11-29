@@ -16,6 +16,16 @@ struct AmapResult {
     std::string info;
 };
 
+struct DistrictNode {
+    std::string name;
+    std::string adcode;
+    double lng = 0, lat = 0;
+    std::vector<DistrictNode> children;
+    std::vector<std::pair<double, double>> poly;
+};
+
 namespace amap {
     AmapResult fetchDistrictBBox(const std::string& placeName, const std::string& apiKey);
+    DistrictNode fetchDistrictTree(const std::string& keywords, const std::string& apiKey, int subdistrict, int retries = 4);
+    bool exportConfig(const std::string& apiKey, const std::string& path, double throttleSec = 0.5);
 }

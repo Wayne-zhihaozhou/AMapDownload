@@ -1,5 +1,8 @@
 #include "amap.hpp"
+#include "regiondb.hpp"
 #include "task.hpp"
+
+static const std::string kConfigPath = "data/regions.conf";
 #include <iostream>
 #include <string>
 #include <vector>
@@ -31,12 +34,13 @@ static void printUsage(){
     "用法:\n"
     "  mapdl.exe download [options]\n"
     "  mapdl.exe regionbbox <name>\n"
+    "  mapdl.exe export <path> --key <KEY>\n"
     "  mapdl.exe help\n\n"
     "download 选项:\n"
     "  --minz <z> --maxz <z>    指定缩放级别\n"
     "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(gcj02度数)\n"
-    "  --region <name>            区域名(省/市,支持中文名或拼音),按名称向高德实时查询精确边界框(需 --key)\n"
-    "  --key <KEY>                高德 Web服务 API Key(用 --region 时需要)\n"
+    "  --region <name>            区域名(省/市/区县,支持中文名或adcode),优先读 regions.conf,未找到且给了--key时向高德实时查询\n"
+    "  --key <KEY>                高德 Web服务 API Key(--region 未在配置中找到时用)\n"
     "  --out <dir>              瓦片保存目录，默认 ./tiles\n"
     "  --proxy host:port        HTTP代理(默认直连，需要时填写 host:port)\n"
     "  --threads <N>            并发线程数(默认CPU核数)\n"
@@ -47,7 +51,9 @@ static void printUsage(){
     "  --retrytimes <N>         errortype=2时的重试次数\n"
     "  -h,--help                显示此帮助\n\n"
     "regionbbox 选项:\n"
-    "  regionbbox <name>          按名称向高德查询精确边界框(gcj02)并打印,需 --key\n";
+    "  regionbbox <name>          按名称向高德查询精确边界框(gcj02)并打印,需 --key\n\n"
+    "export 选项:\n"
+    "  export <path>              从高德拉取全部省/市/区县矩形框,保存为JSON配置文件(如 data/regions.conf),需 --key\n";
 }
 
 static std::vector<std::string> splitComma(const std::string& s){
@@ -104,13 +110,26 @@ static void ensureDir(const std::string& p){ CreateDirectoryA(p.c_str(),NULL); }
 
 static bool resolveRegion(Args& a){
     if (a.region.empty()) return true;
-    if (a.key.empty()){ std::cerr << "错误: --region 需要 --key\n"; return false; }
-    AmapResult r = amap::fetchDistrictBBox(a.region, a.key);
-    if (!r.ok){ std::cerr << "高德边界查询失败(" << r.info << "): " << a.region << "\n"; return false; }
-    a.bbox[0]=r.minLng; a.bbox[1]=r.minLat; a.bbox[2]=r.maxLng; a.bbox[3]=r.maxLat;
-    a.haveBbox=true;
-    std::cout << "[mapdl] 高德实时边界: " << r.placeName << " (" << r.minLng << "," << r.minLat << "~" << r.maxLng << "," << r.maxLat << ") center=" << r.center << "\n";
-    return true;
+    const regiondb::Region* reg = regiondb::find(a.region);
+    if (reg){
+        a.bbox[0]=reg->minLng; a.bbox[1]=reg->minLat; a.bbox[2]=reg->maxLng; a.bbox[3]=reg->maxLat;
+        a.haveBbox=true;
+        std::cout << "[mapdl] 区域边界: " << reg->name << " (" << reg->minLng << "," << reg->minLat << "~" << reg->maxLng << "," << reg->maxLat << ")\n";
+        return true;
+    }
+    if (!a.key.empty()){
+        AmapResult r = amap::fetchDistrictBBox(a.region, a.key);
+        if (r.ok){
+            a.bbox[0]=r.minLng; a.bbox[1]=r.minLat; a.bbox[2]=r.maxLng; a.bbox[3]=r.maxLat;
+            a.haveBbox=true;
+            std::cout << "[mapdl] 高德实时边界: " << r.placeName << " (" << r.minLng << "," << r.minLat << "~" << r.maxLng << "," << r.maxLat << ") center=" << r.center << "\n";
+            return true;
+        }
+        std::cerr << "区域未在配置中找到,且高德查询失败(" << r.info << "): " << a.region << "\n";
+        return false;
+    }
+    std::cerr << "配置中未找到区域: " << a.region << "(运行 export 生成配置,或提供 --key 实时查询)\n";
+    return false;
 }
 
 static std::vector<MapPolygon> buildMapPolygons(const Args& a){
@@ -181,7 +200,23 @@ static void mergeStage(const std::vector<LayerInst>& layers, const DownloadConfi
 int main(int argc, char** argv){
     if (argc < 2){ printUsage(); return 0; }
     std::string first = argv[1];
+    regiondb::load(kConfigPath);
     if (first=="-h"||first=="--help"){ printUsage(); return 0; }
+    if (first=="export"){
+        std::string outPath = (argc >= 3) ? ansiToUtf8(argv[2]) : "";
+        std::string key;
+        for (int i = 3; i < argc; ++i){
+            std::string s = ansiToUtf8(argv[i]);
+            if (s == "--key" && i + 1 < argc) key = ansiToUtf8(argv[i + 1]);
+        }
+        if (outPath.empty()){ std::cerr << "用法: mapdl.exe export <path> --key <KEY>\n"; return 2; }
+        if (key.empty()){ std::cerr << "错误: export 需要 --key\n"; return 2; }
+        std::cout << "[mapdl] 正在从高德拉取省/市/区县边界(可能需要数分钟)...\n";
+        bool ok = amap::exportConfig(key, outPath);
+        if (!ok){ std::cerr << "导出失败,请检查 --key 是否正确\n"; return 1; }
+        std::cout << "[mapdl] 已导出到 " << outPath << "\n";
+        return 0;
+    }
     if (first=="regionbbox"){
         std::string name = (argc >= 3) ? ansiToUtf8(argv[2]) : "";
         std::string key;

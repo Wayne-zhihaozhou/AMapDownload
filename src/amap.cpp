@@ -1,8 +1,50 @@
 #include "amap.hpp"
 #include "http.hpp"
+#include "json.hpp"
 #include <string>
+#include <thread>
+#include <chrono>
+#include <fstream>
+#include <iostream>
 
 namespace {
+
+JsonValue strVal(const std::string& s) {
+    JsonValue v;
+    v.type = JsonValue::Type::Str;
+    v.sval = s;
+    return v;
+}
+
+JsonValue numVal(double n) {
+    JsonValue v;
+    v.type = JsonValue::Type::Num;
+    v.num = n;
+    return v;
+}
+
+JsonValue bboxToJson(const BBox& b) {
+    JsonValue v;
+    v.type = JsonValue::Type::Obj;
+    v.obj["minlng"] = numVal(b.minLng);
+    v.obj["minlat"] = numVal(b.minLat);
+    v.obj["maxlng"] = numVal(b.maxLng);
+    v.obj["maxlat"] = numVal(b.maxLat);
+    return v;
+}
+
+BBox boxOfPoints(const std::vector<std::pair<double, double>>& pts) {
+    BBox b{};
+    b.minLng = b.maxLng = pts.empty() ? 0 : pts[0].first;
+    b.minLat = b.maxLat = pts.empty() ? 0 : pts[0].second;
+    for (const auto& p : pts) {
+        if (p.first < b.minLng) b.minLng = p.first;
+        if (p.first > b.maxLng) b.maxLng = p.first;
+        if (p.second < b.minLat) b.minLat = p.second;
+        if (p.second > b.maxLat) b.maxLat = p.second;
+    }
+    return b;
+}
 
 std::string percentEncodeUtf8(const std::string& s) {
     static const char* hex = "0123456789ABCDEF";
@@ -63,49 +105,38 @@ std::vector<std::pair<double, double>> parsePolygon(const std::string& value) {
     return pts;
 }
 
-std::vector<std::vector<std::pair<double, double>>> allPolygons(const std::string& body) {
-    std::vector<std::vector<std::pair<double, double>>> result;
-    size_t from = 0;
-    while (true) {
-        std::string value = jsonStr(body, from, "polygon");
-        if (value.empty()) break;
-        from += value.size() + 1;
-        std::vector<std::pair<double, double>> pts = parsePolygon(value);
-        if (!pts.empty()) result.push_back(std::move(pts));
+DistrictNode jsonToNode(const JsonValue& v) {
+    DistrictNode n;
+    const JsonValue* name = v.member("name");
+    if (name && name->isStr()) n.name = name->asStr();
+    const JsonValue* adcode = v.member("adcode");
+    if (adcode && adcode->isStr()) n.adcode = adcode->asStr();
+    const JsonValue* center = v.member("center");
+    if (center && center->isStr()) {
+        std::string c = center->asStr();
+        size_t comma = c.find(',');
+        if (comma != std::string::npos) {
+            try {
+                n.lng = std::stod(c.substr(0, comma));
+                n.lat = std::stod(c.substr(comma + 1));
+            } catch (...) {}
+        }
     }
-    return result;
+    const JsonValue* polyline = v.member("polyline");
+    if (polyline && polyline->isStr()) {
+        n.poly = parsePolygon(polyline->asStr());
+    }
+    const JsonValue* children = v.member("districts");
+    if (children && children->isArr()) {
+        for (const auto& c : children->arr) n.children.push_back(jsonToNode(c));
+    }
+    return n;
 }
 
-std::string geoBoundaryObject(const std::string& body) {
-    size_t p = body.find("\"boundary\":");
-    if (p == std::string::npos) return "";
-    p = body.find('{', p);
-    if (p == std::string::npos) return "";
-    int depth = 0;
-    std::string out;
-    for (size_t i = p; i < body.size(); ++i) {
-        char c = body[i];
-        if (c == '{') { ++depth; }
-        else if (c == '}') { --depth; if (depth == 0) { ++i; break; } }
-        out += c;
-    }
-    return out;
-}
-
-std::vector<std::pair<double, double>> parseGeoJSONCoords(const std::string& obj) {
-    std::vector<double> nums;
-    std::string cur;
-    auto flush = [&]() {
-        if (!cur.empty()) { try { nums.push_back(std::stod(cur)); } catch (...) {} cur.clear(); }
-    };
-    for (char c : obj) {
-        if (c == '-' || c == '.' || (c >= '0' && c <= '9')) cur += c;
-        else flush();
-    }
-    flush();
-    std::vector<std::pair<double, double>> pts;
-    for (size_t i = 0; i + 1 < nums.size(); i += 2) pts.emplace_back(nums[i], nums[i + 1]);
-    return pts;
+std::string buildTreeUrl(const std::string& keywords, const std::string& apiKey, int subdistrict) {
+    return "https://restapi.amap.com/v3/config/district?keywords=" +
+           percentEncodeUtf8(keywords) + "&key=" + apiKey +
+           "&subdistrict=" + std::to_string(subdistrict) + "&extensions=all";
 }
 
 }
@@ -118,8 +149,8 @@ AmapResult amap::fetchDistrictBBox(const std::string& placeName, const std::stri
         return r;
     }
     std::string url = "https://restapi.amap.com/v3/config/district?keywords=" +
-                      percentEncodeUtf8(placeName) + "&key=" + apiKey +
-                      "&subdistrict=1&base_tool";
+                       percentEncodeUtf8(placeName) + "&key=" + apiKey +
+                       "&subdistrict=1&extensions=all";
     HttpClient client("", "mapdl-amap-boundary/1.0");
     HttpRes res = client.getFileBytes(url, 2);
     if (!res.ok || res.data.empty()) {
@@ -133,20 +164,29 @@ AmapResult amap::fetchDistrictBBox(const std::string& placeName, const std::stri
     if (status != "1") {
         return r;
     }
-    for (const auto& p : allPolygons(body)) {
-        if (p.empty()) continue;
-        r.poly.insert(r.poly.end(), p.begin(), p.end());
+    JsonValue bodyVal;
+    try {
+        bodyVal = JsonValue::parse(body);
+    } catch (const JsonParseError&) {
+        r.info = "JSON解析失败";
+        return r;
     }
-    std::string geo = geoBoundaryObject(body);
-    if (!geo.empty()) {
-        std::vector<std::pair<double, double>> g = parseGeoJSONCoords(geo);
-        if (!g.empty()) r.poly.insert(r.poly.end(), g.begin(), g.end());
+    const JsonValue* districts = bodyVal.member("districts");
+    if (!districts || !districts->isArr() || districts->arr.empty()) {
+        r.info = "未返回行政区数据";
+        return r;
+    }
+    DistrictNode node = jsonToNode(districts->arr[0]);
+    r.center = jsonStr(body, 0, "center");
+    if (!node.poly.empty()) {
+        r.poly = node.poly;
+    } else {
+        for (const auto& c : node.children) r.poly.emplace_back(c.lng, c.lat);
     }
     if (r.poly.empty()) {
         r.info = "未找到边界数据";
         return r;
     }
-    r.center = jsonStr(body, 0, "center");
     r.minLng = r.maxLng = r.poly[0].first;
     r.minLat = r.maxLat = r.poly[0].second;
     for (const auto& p : r.poly) {
@@ -157,4 +197,139 @@ AmapResult amap::fetchDistrictBBox(const std::string& placeName, const std::stri
     }
     r.ok = true;
     return r;
+}
+
+DistrictNode amap::fetchDistrictTree(const std::string& keywords, const std::string& apiKey, int subdistrict, int retries) {
+    if (apiKey.empty()) return {};
+    HttpClient client("", "mapdl-amap-boundary/1.0");
+    std::string url = buildTreeUrl(keywords, apiKey, subdistrict);
+    for (int attempt = 0; attempt <= retries; ++attempt) {
+        HttpRes res = client.getFileBytes(url, 2);
+        if (!res.ok || res.data.empty()) {
+            std::this_thread::sleep_for(std::chrono::seconds(1 << std::min(attempt, 4)));
+            continue;
+        }
+        std::string body(reinterpret_cast<const char*>(res.data.data()), res.data.size());
+        std::string status = jsonStr(body, 0, "status");
+        if (status != "1") {
+            std::this_thread::sleep_for(std::chrono::seconds(2 << std::min(attempt, 3)));
+            continue;
+        }
+        JsonValue bodyVal;
+        try {
+            bodyVal = JsonValue::parse(body);
+        } catch (const JsonParseError&) {
+            return {};
+        }
+        const JsonValue* districts = bodyVal.member("districts");
+        if (!districts || !districts->isArr() || districts->arr.empty()) return {};
+        return jsonToNode(districts->arr[0]);
+    }
+    return {};
+}
+
+bool amap::exportConfig(const std::string& apiKey, const std::string& path, double throttleSec) {
+    if (apiKey.empty()) return false;
+
+    struct OutNode {
+        std::string name;
+        std::string adcode;
+        BBox bbox{};
+        std::vector<OutNode> children;
+    };
+
+    auto polyBox = [](const DistrictNode& n) -> BBox {
+        if (!n.poly.empty()) return boxOfPoints(n.poly);
+        std::vector<std::pair<double, double>> pts;
+        for (const auto& c : n.children) {
+            pts.emplace_back(c.lng, c.lat);
+            for (const auto& gc : c.poly) pts.push_back(gc);
+        }
+        return boxOfPoints(pts);
+    };
+
+    auto china = fetchDistrictTree("中国", apiKey, 1);
+
+    std::vector<OutNode> outProvinces;
+    int done = 0, total = (int)china.children.size();
+    for (const auto& prov : china.children) {
+        OutNode province;
+        province.name = prov.name;
+        province.adcode = prov.adcode;
+
+        DistrictNode provTree = fetchDistrictTree(prov.adcode, apiKey, 1);
+        province.bbox = polyBox(provTree);
+        std::cout << "[mapdl] [" << ++done << "/" << total << "] " << province.name
+                  << " (" << provTree.children.size() << " 市, 边界点 " << provTree.poly.size() << ")" << std::endl;
+
+        for (const auto& city : provTree.children) {
+            OutNode oc;
+            oc.name = city.name;
+            oc.adcode = city.adcode;
+
+            DistrictNode cityTree = fetchDistrictTree(city.adcode, apiKey, 2);
+            if (throttleSec > 0) std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(throttleSec * 1000)));
+            oc.bbox = polyBox(cityTree);
+
+            for (const auto& d : cityTree.children) {
+                OutNode od;
+                od.name = d.name;
+                od.adcode = d.adcode;
+                std::vector<std::pair<double, double>> spts{{d.lng, d.lat}};
+                for (const auto& s : d.children) spts.emplace_back(s.lng, s.lat);
+                od.bbox = boxOfPoints(spts);
+                oc.children.push_back(std::move(od));
+            }
+            province.children.push_back(std::move(oc));
+        }
+        outProvinces.push_back(std::move(province));
+        if (throttleSec > 0) std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(throttleSec * 1000)));
+    }
+
+    auto buildDistricts = [](const std::vector<OutNode>& dists) {
+        JsonValue arr;
+        arr.type = JsonValue::Type::Arr;
+        for (const auto& d : dists) {
+            JsonValue v;
+            v.type = JsonValue::Type::Obj;
+            v.obj["name"] = strVal(d.name);
+            v.obj["adcode"] = strVal(d.adcode);
+            v.obj["bbox"] = bboxToJson(d.bbox);
+            arr.arr.push_back(std::move(v));
+        }
+        return arr;
+    };
+
+    JsonValue provArr;
+    provArr.type = JsonValue::Type::Arr;
+    for (const auto& p : outProvinces) {
+        JsonValue pv;
+        pv.type = JsonValue::Type::Obj;
+        pv.obj["name"] = strVal(p.name);
+        pv.obj["adcode"] = strVal(p.adcode);
+        pv.obj["bbox"] = bboxToJson(p.bbox);
+        JsonValue carr;
+        carr.type = JsonValue::Type::Arr;
+        for (const auto& c : p.children) {
+            JsonValue cv;
+            cv.type = JsonValue::Type::Obj;
+            cv.obj["name"] = strVal(c.name);
+            cv.obj["adcode"] = strVal(c.adcode);
+            cv.obj["bbox"] = bboxToJson(c.bbox);
+            cv.obj["districts"] = buildDistricts(c.children);
+            carr.arr.push_back(std::move(cv));
+        }
+        pv.obj["cities"] = carr;
+        provArr.arr.push_back(std::move(pv));
+    }
+    JsonValue root;
+    root.type = JsonValue::Type::Obj;
+    root.obj["provinces"] = provArr;
+
+    std::ofstream out(path, std::ios::binary);
+    if (!out) return false;
+    out << root.toJson(2);
+    out << "\n";
+    out.close();
+    return true;
 }
