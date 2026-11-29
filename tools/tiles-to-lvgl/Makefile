@@ -26,6 +26,7 @@ $(BUILDDIR)/png_decoder.o: $(SRCDIR)/png_decoder.c | $(BUILDDIR)
 
 $(TARGET): $(OBJECTS)
 	$(CXX) $(OBJECTS) -o $@ $(LDFLAGS)
+	rm -rf $(BUILDDIR)
 
 clean:
 	rm -rf $(BUILDDIR) build
