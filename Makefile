@@ -15,7 +15,7 @@ SOURCES = src/geo.cpp src/http.cpp src/img.cpp src/json.cpp src/main.cpp src/mer
 OBJECTS = build/geo.obj build/http.obj build/img.obj build/json.obj build/main.obj build/merge.obj build/regiondb.obj build/task.obj build/url.obj
 
 CXXFLAGS = -std=c++17 -Wall -O2 -Isrc -c
-LDFLAGS = -static-libgcc -static-libstdc++ -lws2_32 -Wl,-Bstatic -lpthread -Wl,-Bdynamic
+LDFLAGS = -static-libgcc -static-libstdc++ -lws2_32 -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic
 
 all: $(TARGET)
 $(TARGET): $(OBJECTS)
