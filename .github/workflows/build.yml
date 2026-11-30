@@ -53,7 +53,7 @@ jobs:
           cp build/amap-download.exe dist/
           cp tools/tile-merge/build/tile-merge.exe dist/
           cp tools/tile-region-fetch/build/tile-region-fetch.exe dist/
-          cp tools/tiles-to-lvgl/bin/Release/tiles-to-lvgl.exe dist/
+          cp tools/tiles-to-lvgl/build/tiles-to-lvgl.exe dist/
           ls -l dist/
 
       - name: Upload binaries
