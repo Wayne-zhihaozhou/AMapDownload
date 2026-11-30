@@ -3,6 +3,8 @@ name: Build
 on:
   push:
     branches: [ master ]
+    tags:
+      - 'v*'
   pull_request:
     branches: [ master ]
   workflow_dispatch:
@@ -21,6 +23,7 @@ jobs:
           install: >-
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-make
+            mingw-w64-x86_64-winpthread
 
       - name: Build amap-download
         shell: bash
@@ -67,7 +70,7 @@ jobs:
     name: Create GitHub Release
     needs: build-windows
     runs-on: windows-latest
-    if: success() && github.event_name == 'push'
+    if: startsWith(github.ref, 'refs/tags/')
     permissions:
       contents: write
     steps:
@@ -84,28 +87,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          TAG="v$(date +%Y%m%d-%H%M%S)"
-          RESP=$(curl -fsSL -X POST "https://api.github.com/repos/${GH_REPO}/releases" \
-            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            -d "{\"tag_name\":\"${TAG}\",\"name\":\"Build ${TAG}\",\"draft\":false,\"prerelease\":false}")
-          UPLOAD_URL=$(printf '%s' "$RESP" | grep -oE '"upload_url"[[:space:]]*:[[:space:]]*"[^"]+"' | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
-          [ -n "${UPLOAD_URL:-}" ] || { echo "failed to create release"; echo "$RESP"; exit 1; }
-          ASSETS=(
-            "amap-download.exe:binaries/amap-download.exe"
-            "tile-merge.exe:binaries/tile-merge.exe"
-            "tile-region-fetch.exe:binaries/tile-region-fetch.exe"
-            "tiles-to-lvgl.exe:binaries/tiles-to-lvgl.exe"
-          )
-          for entry in "${ASSETS[@]}"; do
-            name="${entry%%:*}"
-            path="${entry##*:}"
-            ASSET_URL=$(printf '%s' "$UPLOAD_URL" | sed "s/{?name,label}/?name=${name}/")
-            curl -fsSL -X POST "$ASSET_URL" \
-              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-              -H "Content-Type: application/octet-stream" \
-              --data-binary "@${path}"
-            echo "uploaded ${name} from ${path}"
-          done
-          echo "created release ${TAG} with 4 assets via ${UPLOAD_URL}"
+          TAG="${{ github.ref_name }}"
+          gh release create "$TAG" \
+            --title "Release $TAG" \
+            --notes "自动构建发行。附件为四个自包含可执行文件，仅依赖 Windows 系统 DLL（KERNEL32 / msvcrt / WS2_32）。" \
+            binaries/amap-download.exe \
+            binaries/tile-merge.exe \
+            binaries/tile-region-fetch.exe \
+            binaries/tiles-to-lvgl.exe
+          echo "created release $TAG"
