@@ -8,7 +8,7 @@ SHARED_SRC = ../../src/geo.cpp ../../src/http.cpp ../../src/img.cpp ../../src/js
 OBJECTS = build/geo.obj build/http.obj build/img.obj build/json.obj build/merge.obj build/regiondb.obj build/task.obj build/url.obj build/main-merge.obj
 
 CXXFLAGS = -std=c++17 -Wall -O2 -I../../src -c
-LDFLAGS = -static-libgcc -static-libstdc++ -lws2_32 -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic
+LDFLAGS = -static -lws2_32
 
 all: $(TARGET)
 $(TARGET): $(OBJECTS)

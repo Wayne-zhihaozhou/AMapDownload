@@ -9,7 +9,7 @@ OBJECTS := $(BUILDDIR)/lvgl_converter.o $(BUILDDIR)/png_decoder.o
 
 CXXFLAGS ?= -O2 -std=c++17 -Wall -Wextra
 CFLAGS ?= -O2 -Wall -Wextra
-LDFLAGS ?= -static-libgcc -static-libstdc++ -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic
+LDFLAGS ?= -static
 
 .PHONY: all clean
 

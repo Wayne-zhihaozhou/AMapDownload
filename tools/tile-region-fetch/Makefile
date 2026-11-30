@@ -8,7 +8,7 @@ SOURCES = src/amap.cpp src/http.cpp src/json.cpp src/main.cpp
 OBJECTS = build/amap.obj build/http.obj build/json.obj build/main.obj
 
 CXXFLAGS = -std=c++17 -Wall -O2 -Isrc -c
-LDFLAGS = -static-libgcc -static-libstdc++ -lws2_32 -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic
+LDFLAGS = -static -lws2_32
 
 all: $(TARGET)
 $(TARGET): $(OBJECTS)
