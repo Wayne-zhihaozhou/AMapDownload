@@ -30,7 +30,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export PATH="$MSYS2_INSTALL_DIR/mingw64/bin:$PATH"
+          # setup-msys2 默认把 mingw64/bin 加入 PATH, 无需手动 export;
+          # 否则 $MSYS2_INSTALL_DIR 未设置时会在 `set -u` 下触发 unbound variable 直接退出。
           cmake -S . -B build -G "Unix Makefiles"
           cmake --build build --parallel
 
