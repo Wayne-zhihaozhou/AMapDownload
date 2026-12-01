@@ -54,6 +54,7 @@ amap-download.exe download \
 | `--bbox a,b,c,d` | 边界框：最小经度,最小纬度,最大经度,最大纬度（gcj02 度数） | 必填 |
 | `--region <名称>` | 区域名（省/市，支持中文名或拼音），从 `amap-region-simplified.json` 读取精确边界框（gcj02） | 与 `--bbox` 二选一 |
 | `--out <dir>` | 瓦片保存目录 | `tiles` |
+| `--config <path>` | 区域配置文件路径。不指定时依次从当前工作目录、exe 同目录查找 `amap-region-simplified.json` | `amap-region-simplified.json` |
 | `--proxy host:port` | HTTP 代理 | 直连 |
 | `--threads <N>` | 并发线程数 | 自动（CPU核数×4，限制在 16~96） |
 | `-h`, `--help` | 显示帮助 | — |

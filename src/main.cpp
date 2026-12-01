@@ -1,7 +1,5 @@
 #include "regiondb.hpp"
 #include "task.hpp"
-
-static const std::string config_path = "amap-region-simplified.json";
 #include <iostream>
 #include <string>
 #include <vector>
@@ -9,8 +7,30 @@ static const std::string config_path = "amap-region-simplified.json";
 #include <cstdlib>
 #include <cctype>
 #include <windows.h>
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 static std::string trim(const std::string& s){ size_t a=0,b=s.size(); while(a<b&&isspace((unsigned char)s[a]))a++; while(b>a&&isspace((unsigned char)s[b-1]))b--; return s.substr(a,b-a); }
+
+// 获取可执行文件所在目录（Windows）
+static std::string get_exe_dir(){
+    wchar_t buf[1024];
+    DWORD len = GetModuleFileNameW(NULL, buf, 1024);
+    if (len == 0 || len >= 1024) return "";
+    return fs::path(buf).parent_path().string();
+}
+
+// 查找配置文件：用户未通过 --config 指定时，优先当前工作目录，其次 exe 同目录。
+static std::string find_config(const std::string& user_path, bool have_config){
+    const std::string default_name = "amap-region-simplified.json";
+    if (have_config) return user_path;                       // 用户显式指定，直接使用
+    fs::path cwd = fs::current_path() / default_name;
+    if (fs::exists(cwd)) return cwd.string();                // 工作目录优先
+    fs::path exe_dir = fs::path(get_exe_dir()) / default_name;
+    if (fs::exists(exe_dir)) return exe_dir.string();        // 回退到 exe 同目录
+    return default_name;                                     // 都找不到，交由 regiondb::load 处理
+}
 
 static std::string ansi_to_utf8(const std::string& s){
     if (s.empty()) return s;
@@ -38,6 +58,8 @@ static void print_usage(){
     "  --bbox a,b,c,d           边界框:最小经度,最小纬度,最大经度,最大纬度(gcj02度数)\n"
     "  --region <name>            区域名(省/市/区县,支持中文名或adcode),读 amap-region-simplified.json\n"
     "  --out <dir>              瓦片保存目录，默认 ./tiles\n"
+    "  --config <path>          区域配置文件路径，默认 amap-region-simplified.json；\n"
+    "                           不指定时依次从当前工作目录、exe 同目录查找该文件\n"
     "  --proxy host:port        HTTP代理(默认直连，需要时填写 host:port)\n"
     "  --threads <N>            并发线程数(默认CPU核数)\n"
     "  -h,--help                显示此帮助\n\n";
@@ -55,6 +77,8 @@ struct args {
     bool have_bbox=false; double bbox[4]={0,0,0,0};
     std::string region;
     std::string out = "tiles";
+    std::string config_path = "";   // 空表示未通过 --config 指定
+    bool        have_config = false;
     std::string proxy;
     int threads=0;
 };
@@ -72,6 +96,7 @@ static bool parse_args(int argc, char** argv, args& a){
         else if (s=="--maxz") a.maxz=std::stoi(next(i,s));
         else if (s=="--bbox"){ auto v=split_comma(next(i,s)); if(v.size()!=4){std::cerr<<"--bbox需要4个数\n";return false;} for(int k=0;k<4;k++)a.bbox[k]=std::stod(v[k]); a.have_bbox=true; }
         else if (s=="--out") a.out=next(i,s);
+        else if (s=="--config"){ a.config_path=next(i,s); a.have_config=true; }
         else if (s=="--region") a.region=next(i,s);
         else if (s=="--proxy") a.proxy=next(i,s);
         else if (s=="--threads") a.threads=std::stoi(next(i,s));
@@ -118,7 +143,7 @@ static download_config setup_config(const args& a){
     cfg.path_style_index = 3;
     cfg.img_type = 1;
     cfg.ori_img_type = "png";
-    cfg.save_path = a.out + "/";
+    cfg.save_path = fs::path(a.out).u8string() + "/";
     cfg.is_cover_exists = true;
     cfg.merge_format = "png";
     cfg.error_handler_type = 0;
@@ -156,8 +181,9 @@ static void download_stage(std::vector<layer_inst>& layers, download_config& cfg
 
 int main(int argc, char** argv){
     if (argc < 2){ print_usage(); return 0; }
-    std::string first = argv[1];
-    regiondb::load(config_path);
+
+    // 首参数为命令字：-h/--help 显示帮助，非 download 命令（含 help）也显示帮助后退出
+    std::string first = ansi_to_utf8(argv[1]);
     if (first=="-h"||first=="--help"){ print_usage(); return 0; }
     if (first!="download"){ print_usage(); return 1; }
 
@@ -169,6 +195,10 @@ int main(int argc, char** argv){
         return 2;
     }
     if (a.command=="help"){ print_usage(); return 0; }
+
+    // 查找并加载配置文件：用户未指定 --config 时，从工作目录或 exe 同目录查找
+    std::string config = find_config(a.config_path, a.have_config);
+    regiondb::load(config);
 
     if (!resolve_region(a)) return 2;
     std::vector<int> zooms = prepare_zooms(a);
