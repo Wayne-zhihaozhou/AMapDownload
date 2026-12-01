@@ -1,8 +1,8 @@
 # amap-download — 统一构建入口（替代各目录下的 Makefile）
 # 一次配置即可编译全部四个目标：主下载器 + tools/ 下三个独立工具。
 #
-# 本地构建：
-#   cmake -S . -B build -G "MinGW Makefiles"
+# 本地构建（与 CI 一致，使用 Unix Makefiles；旧 MinGW Makefiles 已被新版 CMake 移除）：
+#   cmake -S . -B build -G "Unix Makefiles"
 #   cmake --build build --parallel
 # GitHub Actions 已按此流程自动构建并分发可执行文件。
 
