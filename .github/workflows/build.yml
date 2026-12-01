@@ -22,17 +22,19 @@ jobs:
           msystem: mingw64
           install: >-
             mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-make
             mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
             mingw-w64-x86_64-winpthreads
 
       - name: Configure and build all targets
         shell: bash
         run: |
-          set -euo pipefail
-          # setup-msys2 默认把 mingw64/bin 加入 PATH, 无需手动 export;
-          # 否则 $MSYS2_INSTALL_DIR 未设置时会在 `set -u` 下触发 unbound variable 直接退出。
-          cmake -S . -B build -G "Unix Makefiles"
+          set -euxo pipefail
+          # 用 Ninja：msys2 cmake 内置、不依赖 make，避免生成器/make 在 runner 上不可用；
+          # setup-msys2 默认把 mingw64/bin 加入 PATH, 无需手动 export。
+          cmake --version
+          ninja --version
+          cmake -S . -B build -G Ninja
           cmake --build build --parallel
 
       - name: Stage binaries
