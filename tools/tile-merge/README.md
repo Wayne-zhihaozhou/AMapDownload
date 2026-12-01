@@ -43,6 +43,6 @@ tile-merge.exe --in ./tiles --out ./merged \
 
 ## 与下载器的关系
 
-- 下载器 `mapdl.exe`（顶层 Makefile）：负责下载瓦片。
+- 下载器 `mapdl.exe`（顶层 CMakeLists.txt 构建）：负责下载瓦片。
 - 本工具 `tile-merge.exe`：只读已有瓦片、只做合并，不联网、不下载。适合瓦片已下好、想重新合成整图的场景。
 

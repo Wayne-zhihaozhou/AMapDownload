@@ -11,7 +11,7 @@ on:
 
 jobs:
   build-windows:
-    name: Build (Windows / mingw64)
+    name: Build (Windows / mingw64 + CMake)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,40 +23,26 @@ jobs:
           install: >-
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-make
+            mingw-w64-x86_64-cmake
             mingw-w64-x86_64-winpthreads
 
-      - name: Build amap-download
+      - name: Configure and build all targets
         shell: bash
         run: |
-          make clean
-          make
-
-      - name: Build tile-merge
-        shell: bash
-        run: |
-          make -C tools/tile-merge clean
-          make -C tools/tile-merge
-
-      - name: Build tile-region-fetch
-        shell: bash
-        run: |
-          make -C tools/tile-region-fetch clean
-          make -C tools/tile-region-fetch
-
-      - name: Build tiles-to-lvgl
-        shell: bash
-        run: |
-          make -C tools/tiles-to-lvgl clean
-          make -C tools/tiles-to-lvgl
+          set -euo pipefail
+          export PATH="$MSYS2_INSTALL_DIR/mingw64/bin:$PATH"
+          cmake -S . -B build -G "Unix Makefiles"
+          cmake --build build --parallel
 
       - name: Stage binaries
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p dist
           cp build/amap-download.exe dist/
-          cp tools/tile-merge/build/tile-merge.exe dist/
-          cp tools/tile-region-fetch/build/tile-region-fetch.exe dist/
-          cp tools/tiles-to-lvgl/build/tiles-to-lvgl.exe dist/
+          cp build/tile-merge.exe dist/
+          cp build/tile-region-fetch.exe dist/
+          cp build/tiles-to-lvgl.exe dist/
           ls -l dist/
 
       - name: Upload binaries
