@@ -25,9 +25,11 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang
   add_compile_options(-Wall)
 endif()
 
-# mingw64(GCC) 下生成完全静态 PE，与原有 `-static` 行为一致；MSVC 等工具链自动忽略。
+# mingw64(GCC) 下完全静态链接：把 libstdc++ / libgcc / libwinpthread 嵌入 exe，
+# 运行时只依赖系统 DLL(KERNEL32 / msvcrt / WS2_32)，无需随附任何第三方 DLL。
+# 注意：必须设 CMAKE_EXE_LINKER_FLAGS（缓存变量），CMAKE_EXE_LINKER_FLAGS_INIT 在 project() 之后设置不会生效。
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-  set(CMAKE_EXE_LINKER_FLAGS_INIT "-static")
+  set(CMAKE_EXE_LINKER_FLAGS "-static")
 endif()
 
 # ---- 1. 主下载器 ----
