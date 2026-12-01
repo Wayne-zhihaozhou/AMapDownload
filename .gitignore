@@ -8,8 +8,9 @@ build/
 # Windows
 Thumbs.db
 .DS_Store
-*.log
 
 # Raster tiles and binary outputs (not tracked)
 *.png
 *.bin
+*.md
+!/README.md
